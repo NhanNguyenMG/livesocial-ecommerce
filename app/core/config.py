@@ -1,0 +1,27 @@
+"""Application configuration loaded from environment variables."""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Centralized runtime settings for TechLive Store."""
+
+    app_name: str = "TechLive Store"
+    app_env: str = "development"
+    app_host: str = "127.0.0.1"
+    app_port: int = 8000
+    secret_key: str = "dev-only-secret-key-change-in-env"
+
+    database_url: str = "postgresql+psycopg://postgres:123456@localhost:5432/techlive_db"
+
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 1440
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+settings = Settings()
