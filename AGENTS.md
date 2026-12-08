@@ -19,8 +19,9 @@ Trước mọi hành động hoặc phản hồi, agent phải kiểm tra và k�
    - Trước mỗi Sprint mới, nếu còn điểm mở (giao diện, cấu hình thanh toán, biến môi trường...), phải hỏi ngắn gọn để chốt trước — không đoán mò.
 
 2. **`using-git-worktrees` (Cô lập nhánh phát triển)**
-   - Nhánh chuẩn: `main` (ổn định), `dev` (tích hợp), `feature/sprint-<n>-<ten>` (phát triển từng Sprint).
-   - Luôn tách nhánh/worktree sạch cho từng Sprint để không làm hỏng code đã chạy ổn định.
+   - Nhánh chuẩn: `main` (ổn định), `dev` (tích hợp), `feat/<ten-chuc-nang>` (phát triển theo từng cụm tính năng lớn: `feat/core-ecommerce`, `feat/livestream-auto-checkout`, `feat/payment-invoice-shipping`, `feat/seo-marketing-tracking`, `feat/admin-bi-dashboard`).
+   - Chia commit gọn theo từng module bên trong nhánh (`feat(db): ...`, `feat(auth): ...`, `feat(catalog): ...`) để dễ theo dõi và rollback.
+   - Luôn tách nhánh sạch từ `dev` cho từng giai đoạn để không làm hỏng code đã chạy ổn định.
 
 3. **`writing-plans` + CỔNG DUYỆT BẮT BUỘC (Anti-Waste Gate)**
    - Agent tự soạn kế hoạch chi tiết cho Sprint (chia nhỏ thành các task rõ ràng: đường dẫn file, mục tiêu, lệnh kiểm tra) dựa trên `SPEC.md`, lưu vào `docs/plans/sprint-<n>-plan.md`.
