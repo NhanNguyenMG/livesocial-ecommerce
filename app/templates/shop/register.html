@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký tài khoản — TechLive Store{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 mt-6">
+    <h1 class="text-2xl font-bold mb-1">Tạo tài khoản mới</h1>
+    <p class="text-sm text-slate-500 mb-5">Mua sắm nhanh chóng và tham gia chốt đơn trên Livestream.</p>
+    <form id="register-form" class="space-y-4 text-sm">
+        <div>
+            <label class="block font-medium mb-1">Họ và tên</label>
+            <input name="full_name" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block font-medium mb-1">Email</label>
+            <input name="email" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block font-medium mb-1">Số điện thoại</label>
+            <input name="phone" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block font-medium mb-1">Mật khẩu (tối thiểu 8 ký tự)</label>
+            <input name="password" type="password" minlength="8" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <p id="register-error" class="text-rose-600 text-xs hidden"></p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg">
+            Đăng ký
+        </button>
+    </form>
+    <p class="text-xs text-slate-500 mt-4 text-center">
+        Đã có tài khoản? <a href="/dang-nhap" class="text-indigo-600 hover:underline font-medium">Đăng nhập</a>
+    </p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            full_name: form.get("full_name"),
+            email: form.get("email"),
+            phone: form.get("phone") || null,
+            password: form.get("password")
+        })
+    });
+    const errEl = document.getElementById("register-error");
+    if (res.ok) {
+        window.location.href = "/dang-nhap";
+    } else {
+        const data = await res.json();
+        errEl.classList.remove("hidden");
+        errEl.textContent = data.detail || "Không thể đăng ký tài khoản.";
+    }
+});
+</script>
+{% endblock %}

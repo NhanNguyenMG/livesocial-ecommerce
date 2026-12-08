@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Giỏ hàng — TechLive Store{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Giỏ hàng của bạn</h1>
+{% if cart.items %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+        {% for item in cart.items %}
+        <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+                <a href="/san-pham/{{ item.product_slug }}" class="font-semibold text-slate-900 hover:text-indigo-600">{{ item.product_name }}</a>
+                <p class="text-xs text-slate-500 mt-0.5">Mã Live: {{ item.live_code }} • Đơn giá: {{ item.unit_price | vnd }}</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <input
+                    type="number"
+                    min="1"
+                    max="{{ item.stock_quantity }}"
+                    value="{{ item.quantity }}"
+                    data-item-id="{{ item.id }}"
+                    class="cart-qty-input w-16 border border-slate-300 rounded px-2 py-1 text-sm"
+                >
+                <span class="font-semibold text-indigo-700 w-28 text-right">{{ item.line_total | vnd }}</span>
+                <button type="button" data-item-id="{{ item.id }}" class="btn-remove-item text-xs text-rose-600 hover:underline">Xóa</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <aside class="bg-white rounded-2xl border border-slate-200 p-5 h-fit space-y-4">
+        <div class="flex justify-between text-sm">
+            <span class="text-slate-600">Tổng số lượng</span>
+            <span class="font-semibold">{{ cart.total_quantity }}</span>
+        </div>
+        <div class="flex justify-between text-base font-bold border-t border-slate-100 pt-3">
+            <span>Tạm tính</span>
+            <span class="text-indigo-700">{{ cart.subtotal | vnd }}</span>
+        </div>
+        <a href="/thanh-toan" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl">
+            Tiến hành thanh toán
+        </a>
+    </aside>
+</div>
+{% else %}
+<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+    <p class="text-slate-600 mb-4">Giỏ hàng của bạn đang trống.</p>
+    <a href="/san-pham" class="inline-block bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium">Tiếp tục mua sắm</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".cart-qty-input").forEach((input) => {
+    input.addEventListener("change", async () => {
+        const itemId = input.dataset.itemId;
+        const quantity = Number(input.value);
+        const res = await fetch(`/api/cart/items/${itemId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ quantity })
+        });
+        if (res.ok) window.location.reload();
+    });
+});
+document.querySelectorAll(".btn-remove-item").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+        const res = await fetch(`/api/cart/items/${btn.dataset.itemId}`, { method: "DELETE" });
+        if (res.ok) window.location.reload();
+    });
+});
+</script>
+{% endblock %}

@@ -54,3 +54,4 @@ Trước mọi hành động hoặc phản hồi, agent phải kiểm tra và k�
 - **Code:** Mọi comment, log, thông báo hệ thống, tên biến/hàm và tiêu đề cửa sổ trong code viết bằng **tiếng Anh rõ ràng** (trừ nội dung giao diện người dùng hiển thị tiếng Việt của website bán hàng).
 - **Giải thích cho người dùng:** Khi giới thiệu hàm hoặc cấu trúc kỹ thuật mới, giải thích ngắn gọn đủ 4 ý: *(1) Cú pháp, (2) Tham số đầu vào & kiểu dữ liệu, (3) Cơ chế hoạt động & giá trị trả về, (4) Mục đích thực tế trong bài toán*.
 - **Giữ môi trường sạch:** Không tạo file thừa ngoài cấu trúc thư mục đã chốt trong `SPEC.md`; luôn giữ `.env` trong `.gitignore`.
+- **Cấm tự ý commit / push GitHub:** TUYỆT ĐỐI KHÔNG tự chạy `git commit` hoặc `git push` khi chưa có sự đồng ý rõ ràng từ người dùng (để người dùng tự kiểm tra toàn bộ file thay đổi trước khi ghi vào lịch sử GitHub).

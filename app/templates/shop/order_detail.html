@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Đơn hàng {{ order.order_code }} — TechLive Store{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+            <p class="text-xs text-slate-500">Mã đơn hàng</p>
+            <h1 class="text-2xl font-bold text-indigo-700">{{ order.order_code }}</h1>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">{{ order.status }}</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div>
+            <p class="text-slate-500">Người nhận</p>
+            <p class="font-semibold">{{ order.receiver_name }} — {{ order.receiver_phone }}</p>
+            <p class="text-slate-600">{{ order.shipping_address_text }}, {{ order.shipping_province }}</p>
+        </div>
+        <div>
+            <p class="text-slate-500">Nguồn đơn & Thanh toán</p>
+            <p class="font-semibold">Nguồn: {{ order.order_source }} • Cổng: {{ order.payment.gateway if order.payment else 'COD' }}</p>
+            {% if order.cancel_reason %}
+            <p class="text-rose-600 mt-1">Lý do hủy: {{ order.cancel_reason }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="divide-y divide-slate-100 border-y border-slate-100">
+        {% for item in order.items %}
+        <div class="py-3 flex justify-between text-sm">
+            <span>{{ item.product_name_snapshot }} × {{ item.quantity }}</span>
+            <span class="font-semibold">{{ item.subtotal | vnd }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="space-y-1 text-sm">
+        <div class="flex justify-between"><span>Tạm tính</span><span>{{ order.subtotal_amount | vnd }}</span></div>
+        <div class="flex justify-between text-emerald-700"><span>Giảm giá</span><span>-{{ order.discount_amount | vnd }}</span></div>
+        <div class="flex justify-between"><span>Phí vận chuyển</span><span>{{ order.shipping_fee | vnd }}</span></div>
+        <div class="flex justify-between text-lg font-bold pt-2 border-t border-slate-100">
+            <span>Tổng thanh toán</span>
+            <span class="text-indigo-700">{{ order.total_amount | vnd }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

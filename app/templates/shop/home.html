@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}TechLive Store — Mua sắm Công nghệ & Livestream Chốt đơn{% endblock %}
+{% block content %}
+<section class="bg-gradient-to-r from-indigo-700 to-violet-700 rounded-2xl text-white p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+    <div class="max-w-xl">
+        <span class="inline-block bg-rose-500 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+            Social Commerce • Livestream Chốt đơn #MUA
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-bold leading-tight">
+            Điện thoại, Tablet & Phụ kiện Chính hãng — Săn Deal Trực tiếp
+        </h1>
+        <p class="text-indigo-100 mt-3 text-sm sm:text-base">
+            Chọn nhanh hàng chính hãng, lọc thông số chuyên sâu (5G, chống ồn ANC, sạc nhanh GaN) và theo dõi lịch Livestream săn Flash Voucher.
+        </p>
+        <div class="mt-5 flex flex-wrap gap-3">
+            <a href="/san-pham" class="bg-white text-indigo-700 font-semibold px-5 py-2.5 rounded-lg hover:bg-indigo-50">
+                Khám phá tất cả sản phẩm
+            </a>
+            <a href="/san-pham?supports_5g=true" class="border border-indigo-300 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-600">
+                Điện thoại 5G nổi bật
+            </a>
+        </div>
+    </div>
+    {% if upcoming_session %}
+    <div class="bg-white/10 backdrop-blur rounded-xl p-5 border border-white/20 w-full md:w-80">
+        <p class="text-xs uppercase tracking-wider text-amber-300 font-semibold">Phiên Live sắp phát</p>
+        <h2 class="font-bold text-lg mt-1">{{ upcoming_session.title }}</h2>
+        <p class="text-xs text-indigo-100 mt-2">
+            Lịch phát: {{ upcoming_session.scheduled_at.strftime('%d/%m/%Y %H:%M') }} UTC
+        </p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="mb-8">
+    <h2 class="text-xl font-bold mb-4">Danh mục sản phẩm</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {% for code, label in [
+            ('SMARTPHONE', 'Điện thoại'),
+            ('TABLET', 'Máy tính bảng'),
+            ('EARPHONE', 'Tai nghe'),
+            ('CHARGER', 'Củ sạc nhanh'),
+            ('CABLE', 'Cáp sạc')
+        ] %}
+        <a href="/san-pham?category={{ code }}" class="bg-white border border-slate-200 rounded-xl p-4 text-center font-medium hover:border-indigo-500 hover:text-indigo-700 transition">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">Sản phẩm mới nhất</h2>
+        <a href="/san-pham" class="text-sm text-indigo-600 hover:underline font-medium">Xem tất cả →</a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {% for product in featured_products %}
+            {% include "partials/product_card.html" %}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

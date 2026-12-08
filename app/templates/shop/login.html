@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập — TechLive Store{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 mt-6">
+    <h1 class="text-2xl font-bold mb-1">Đăng nhập</h1>
+    <p class="text-sm text-slate-500 mb-5">Chào mừng bạn quay lại TechLive Store.</p>
+    <form id="login-form" class="space-y-4 text-sm">
+        <div>
+            <label class="block font-medium mb-1">Email</label>
+            <input name="email" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block font-medium mb-1">Mật khẩu</label>
+            <input name="password" type="password" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <p id="login-error" class="text-rose-600 text-xs hidden"></p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg">
+            Đăng nhập
+        </button>
+    </form>
+    <p class="text-xs text-slate-500 mt-4 text-center">
+        Chưa có tài khoản? <a href="/dang-ky" class="text-indigo-600 hover:underline font-medium">Đăng ký ngay</a>
+    </p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.get("email"), password: form.get("password") })
+    });
+    const errEl = document.getElementById("login-error");
+    if (res.ok) {
+        window.location.href = "/";
+    } else {
+        const data = await res.json();
+        errEl.classList.remove("hidden");
+        errEl.textContent = data.detail || "Đăng nhập thất bại.";
+    }
+});
+</script>
+{% endblock %}
