@@ -16,6 +16,8 @@ class Settings(BaseSettings):
 
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
+    cookie_name: str = "access_token"
+    cookie_secure: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
