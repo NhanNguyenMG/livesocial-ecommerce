@@ -1,6 +1,5 @@
-# TechLive Store — Hệ thống TMĐT Tích hợp Livestream Bán hàng & Chốt đơn Tự động (Đề tài E1)
+# TechLive Store — Hệ thống TMĐT Tích hợp Livestream Bán hàng & Chốt đơn Tự động 
 
-Đồ án cuối kỳ học phần **Thương mại điện tử (`ECOM430984`)** — Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCM-UTE).
 
 ## 1. Tổng quan
 - **Mô hình:** B2C Social Commerce (Bán lẻ điện thoại, máy tính bảng & phụ kiện tích hợp Livestream chốt đơn tự động qua bình luận `#MUA <mã> <SL>`).
