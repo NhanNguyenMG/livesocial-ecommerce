@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.security import get_optional_user
 from app.models import LiveSession, User
 from app.repositories import product_repo, user_repo
-from app.services import order_service, product_service
+from app.services import live_service, order_service, product_service
 
 router = APIRouter(tags=["Storefront SSR"])
 templates = Jinja2Templates(directory="app/templates")
@@ -225,4 +225,69 @@ def register_page(
         request=request,
         name="shop/register.html",
         context={"current_user": None, "cart_count": 0},
+    )
+
+
+@router.get("/live", response_class=HTMLResponse)
+def live_schedule_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    sessions = live_service.list_sessions(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="live/schedule.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "sessions": sessions,
+        },
+    )
+
+
+@router.get("/live/{slug}", response_class=HTMLResponse)
+def live_room_page(
+    slug: str,
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    session = live_service.get_session_detail_by_slug(db, slug)
+    return templates.TemplateResponse(
+        request=request,
+        name="live/room.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "session": session,
+        },
+    )
+
+
+@router.get("/host/live/{session_id}", response_class=HTMLResponse)
+def host_live_console_page(
+    session_id: int,
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    if current_user.role not in ("HOST", "ADMIN"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Host or Admin role required",
+        )
+    session = live_service.get_session_detail_by_id(db, session_id)
+    orders = live_service.list_session_orders(db, session_id)
+    return templates.TemplateResponse(
+        request=request,
+        name="live/host_console.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "session": session,
+            "orders": orders,
+        },
     )

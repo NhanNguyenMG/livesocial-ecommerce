@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Host Console — {{ session.title }}{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs uppercase tracking-wider text-indigo-600 font-bold">Bảng Điều Khiển Host / Admin</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ session.title }}</h1>
+            <p class="text-sm text-slate-600 mt-1">
+                Trạng thái: <strong id="host-status">{{ session.status }}</strong> •
+                <a href="/live/{{ session.slug }}" class="text-indigo-600 hover:underline">Mở trang phòng Live →</a>
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button id="btn-start-live" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                Bắt đầu Live
+            </button>
+            <button id="btn-end-live" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                Kết thúc Live
+            </button>
+            <button id="btn-flash-voucher" type="button" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                Tung Flash Voucher 5 Phút (-15%)
+            </button>
+        </div>
+    </div>
+    <p id="host-feedback" class="hidden text-sm px-4 py-2.5 rounded-xl"></p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h2 class="font-bold text-lg mb-4">Ghim sản phẩm trong phiên</h2>
+            <div class="space-y-3">
+                {% for item in session.products %}
+                <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold text-rose-600">{{ item.live_code }}</span>
+                        <p class="font-semibold text-sm">{{ item.name }}</p>
+                        <p class="text-xs text-slate-500">Giá Live: {{ item.live_price | vnd }} • Đã bán: {{ item.sold_in_live }}/{{ item.live_quota }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        data-product-id="{{ item.product_id }}"
+                        class="btn-pin-product px-3 py-1.5 text-xs font-semibold rounded-lg {% if session.pinned_product_id == item.product_id %}bg-indigo-700 text-white{% else %}border border-indigo-600 text-indigo-700 hover:bg-indigo-50{% endif %}"
+                    >
+                        {% if session.pinned_product_id == item.product_id %}Đang ghim{% else %}Ghim SP{% endif %}
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h2 class="font-bold text-lg mb-4">Đơn hàng vừa chốt trên Live ({{ orders | length }})</h2>
+            <div class="divide-y divide-slate-100 text-sm">
+                {% for o in orders %}
+                <div class="py-3 flex items-center justify-between gap-2">
+                    <div>
+                        <a href="/don-hang/{{ o.order_code }}" class="font-semibold text-indigo-700 hover:underline">{{ o.order_code }}</a>
+                        <p class="text-xs text-slate-600">{{ o.receiver_name }} — {{ o.items_summary }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold">{{ o.total_amount | vnd }}</p>
+                        <span class="text-xs text-slate-500">{{ o.status }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-slate-500 text-sm">Chưa có đơn hàng nào trong phiên này.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sessionId = Number("{{ session.id }}");
+const fb = document.getElementById("host-feedback");
+
+function showHostFeedback(msg, ok = true) {
+    fb.classList.remove("hidden");
+    fb.className = ok
+        ? "text-sm px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
+        : "text-sm px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
+    fb.textContent = msg;
+}
+
+document.getElementById("btn-start-live").addEventListener("click", async () => {
+    const res = await fetch(`/api/live/${sessionId}/start`, { method: "POST" });
+    if (res.ok) {
+        document.getElementById("host-status").textContent = "LIVE";
+        showHostFeedback("Phiên Livestream đã bắt đầu phát sóng.");
+    } else {
+        const d = await res.json();
+        showHostFeedback(d.detail || "Không thể bắt đầu phiên.", false);
+    }
+});
+
+document.getElementById("btn-end-live").addEventListener("click", async () => {
+    const res = await fetch(`/api/live/${sessionId}/end`, { method: "POST" });
+    if (res.ok) {
+        document.getElementById("host-status").textContent = "ENDED";
+        showHostFeedback("Đã kết thúc phiên Livestream.");
+    }
+});
+
+document.getElementById("btn-flash-voucher").addEventListener("click", async () => {
+    const res = await fetch(`/api/live/${sessionId}/flash-voucher`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ discount_type: "PERCENT", discount_value: 15, usage_limit: 50 })
+    });
+    const d = await res.json();
+    if (res.ok) {
+        showHostFeedback(`Đã phát Flash Voucher 5 phút: ${d.code}`);
+    } else {
+        showHostFeedback(d.detail || "Không thể tạo Flash Voucher.", false);
+    }
+});
+
+document.querySelectorAll(".btn-pin-product").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+        const productId = Number(btn.dataset.productId);
+        const res = await fetch(`/api/live/${sessionId}/pin-product`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product_id: productId })
+        });
+        if (res.ok) window.location.reload();
+    });
+});
+</script>
+{% endblock %}
