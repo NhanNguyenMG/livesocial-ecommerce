@@ -1,21 +1,43 @@
 """FastAPI application entry point for TechLive Store (Project E1)."""
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import auth, catalog, orders, pages
+from app.routers import auth, catalog, livestream, orders, pages
+from app.services.reservation_sweeper import reservation_sweeper_loop
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Start and cleanly stop periodic background tasks."""
+    sweeper_task = asyncio.create_task(reservation_sweeper_loop(interval_seconds=60))
+    try:
+        yield
+    finally:
+        sweeper_task.cancel()
+        try:
+            await sweeper_task
+        except asyncio.CancelledError:
+            pass
+
 
 app = FastAPI(
     title=settings.app_name,
     description="B2C Social Commerce & Automated Livestream Checkout Platform (ECOM430984 - E1)",
-    version="0.1.0",
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(orders.router)
+app.include_router(livestream.router)
 app.include_router(pages.router)
 
 
