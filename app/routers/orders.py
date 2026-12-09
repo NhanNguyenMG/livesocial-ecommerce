@@ -1,0 +1,98 @@
+"""Shopping cart, coupon validation, checkout, and order management REST endpoints."""
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models import User
+from app.schemas.order import (
+    CancelOrderRequest,
+    CartItemAdd,
+    CartItemUpdate,
+    CartOut,
+    CheckoutRequest,
+    CouponValidateOut,
+    CouponValidateRequest,
+    OrderOut,
+)
+from app.services import order_service
+
+router = APIRouter(tags=["Cart & Orders"])
+
+
+@router.get("/api/cart", response_model=CartOut)
+def get_cart(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CartOut:
+    return order_service.get_cart(db, current_user)
+
+
+@router.post("/api/cart/items", response_model=CartOut)
+def add_cart_item(
+    payload: CartItemAdd,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CartOut:
+    return order_service.add_to_cart(db, current_user, payload)
+
+
+@router.patch("/api/cart/items/{item_id}", response_model=CartOut)
+def update_cart_item(
+    item_id: int,
+    payload: CartItemUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CartOut:
+    return order_service.update_cart_item(db, current_user, item_id, payload)
+
+
+@router.delete("/api/cart/items/{item_id}", response_model=CartOut)
+def delete_cart_item(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CartOut:
+    return order_service.remove_cart_item(db, current_user, item_id)
+
+
+@router.post("/api/coupons/validate", response_model=CouponValidateOut)
+def validate_coupon(
+    payload: CouponValidateRequest,
+    _: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CouponValidateOut:
+    return order_service.validate_coupon(db, payload.code, payload.subtotal_amount)
+
+
+@router.post(
+    "/api/orders/checkout",
+    response_model=OrderOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def checkout_order(
+    payload: CheckoutRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    return order_service.checkout_web_order(db, current_user, payload)
+
+
+@router.get("/api/orders/{order_code}", response_model=OrderOut)
+def get_order(
+    order_code: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    return order_service.get_order_by_code(db, current_user, order_code)
+
+
+@router.post("/api/orders/{order_code}/cancel", response_model=OrderOut)
+def cancel_order(
+    order_code: str,
+    payload: CancelOrderRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    return order_service.cancel_order(db, current_user, order_code, payload.reason)

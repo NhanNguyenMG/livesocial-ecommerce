@@ -1,0 +1,26 @@
+<article class="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-md transition flex flex-col">
+    <a href="/san-pham/{{ product.slug }}" class="block bg-slate-100 aspect-[4/3] overflow-hidden relative">
+        {% if product.primary_image_url %}
+        <img src="{{ product.primary_image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+        {% else %}
+        <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">{{ product.category }}</div>
+        {% endif %}
+        <span class="absolute top-2 left-2 bg-rose-600 text-white text-xs font-semibold px-2 py-0.5 rounded">
+            Mã Live: {{ product.live_code }}
+        </span>
+    </a>
+    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+        <div>
+            <p class="text-xs uppercase tracking-wide text-slate-500">{{ product.category }}</p>
+            <a href="/san-pham/{{ product.slug }}" class="font-semibold text-slate-900 hover:text-indigo-600 line-clamp-2 mt-0.5">
+                {{ product.name }}
+            </a>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-lg font-bold text-indigo-700">{{ product.price | vnd }}</span>
+            <span class="text-xs {% if product.stock_quantity > 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                {% if product.stock_quantity > 0 %}Còn {{ product.stock_quantity }}{% else %}Hết hàng{% endif %}
+            </span>
+        </div>
+    </div>
+</article>

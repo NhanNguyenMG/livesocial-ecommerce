@@ -1,0 +1,228 @@
+"""Server-Side Rendered storefront pages using Jinja2 templates."""
+
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.security import get_optional_user
+from app.models import LiveSession, User
+from app.repositories import product_repo, user_repo
+from app.services import order_service, product_service
+
+router = APIRouter(tags=["Storefront SSR"])
+templates = Jinja2Templates(directory="app/templates")
+
+
+def _format_vnd(value: Decimal | int | float | None) -> str:
+    if value is None:
+        return "0₫"
+    return f"{int(value):,}".replace(",", ".") + "₫"
+
+
+templates.env.filters["vnd"] = _format_vnd
+
+
+def _cart_count(db: Session, user: User | None) -> int:
+    if user is None:
+        return 0
+    return order_service.get_cart(db, user).total_quantity
+
+
+@router.get("/", response_class=HTMLResponse)
+def home_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    featured = product_service.list_products(db, page=1, page_size=8)
+    upcoming = db.scalar(
+        select(LiveSession)
+        .where(LiveSession.status.in_(["LIVE", "SCHEDULED"]))
+        .order_by(LiveSession.scheduled_at.asc())
+        .limit(1)
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/home.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "featured_products": featured.items,
+            "upcoming_session": upcoming,
+        },
+    )
+
+
+@router.get("/san-pham", response_class=HTMLResponse)
+def product_list_page(
+    request: Request,
+    q: str | None = None,
+    category: str | None = None,
+    brand_slug: str | None = None,
+    min_price: str | None = None,
+    max_price: str | None = None,
+    supports_5g: bool | None = None,
+    has_anc: bool | None = None,
+    is_fast_charge: bool | None = None,
+    sort: str = "newest",
+    page: int = 1,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    parsed_min = Decimal(min_price) if min_price and min_price.isdigit() else None
+    parsed_max = Decimal(max_price) if max_price and max_price.isdigit() else None
+
+    result = product_service.list_products(
+        db,
+        q=q or None,
+        category=category or None,
+        brand_slug=brand_slug or None,
+        min_price=parsed_min,
+        max_price=parsed_max,
+        supports_5g=supports_5g,
+        has_anc=has_anc,
+        is_fast_charge=is_fast_charge,
+        sort=sort,
+        page=page,
+        page_size=24,
+    )
+    brands = product_repo.list_brands(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/products.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "search_query": q or "",
+            "products": result.items,
+            "total": result.total,
+            "brands": brands,
+            "filters": {
+                "q": q,
+                "category": category,
+                "brand_slug": brand_slug,
+                "min_price": min_price,
+                "max_price": max_price,
+                "supports_5g": supports_5g,
+                "has_anc": has_anc,
+                "is_fast_charge": is_fast_charge,
+                "sort": sort,
+            },
+        },
+    )
+
+
+@router.get("/san-pham/{slug}", response_class=HTMLResponse)
+def product_detail_page(
+    slug: str,
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    product = product_service.get_product_by_slug(db, slug)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/product_detail.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "product": product,
+        },
+    )
+
+
+@router.get("/gio-hang", response_class=HTMLResponse)
+def cart_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    cart = order_service.get_cart(db, current_user)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/cart.html",
+        context={
+            "current_user": current_user,
+            "cart_count": cart.total_quantity,
+            "cart": cart,
+        },
+    )
+
+
+@router.get("/thanh-toan", response_class=HTMLResponse)
+def checkout_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    cart = order_service.get_cart(db, current_user)
+    addresses = user_repo.list_user_addresses(db, current_user.id)
+    default_address = addresses[0] if addresses else None
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/checkout.html",
+        context={
+            "current_user": current_user,
+            "cart_count": cart.total_quantity,
+            "cart": cart,
+            "default_address": default_address,
+        },
+    )
+
+
+@router.get("/don-hang/{order_code}", response_class=HTMLResponse)
+def order_detail_page(
+    order_code: str,
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    order = order_service.get_order_by_code(db, current_user, order_code)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/order_detail.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "order": order,
+        },
+    )
+
+
+@router.get("/dang-nhap", response_class=HTMLResponse)
+def login_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+):
+    if current_user is not None:
+        return RedirectResponse(url="/", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/login.html",
+        context={"current_user": None, "cart_count": 0},
+    )
+
+
+@router.get("/dang-ky", response_class=HTMLResponse)
+def register_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+):
+    if current_user is not None:
+        return RedirectResponse(url="/", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/register.html",
+        context={"current_user": None, "cart_count": 0},
+    )
