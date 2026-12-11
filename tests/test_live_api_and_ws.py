@@ -11,6 +11,7 @@ from app.core.security import create_access_token, hash_password
 from app.core.websocket_manager import comment_rate_limiter
 from app.models import (
     Brand,
+    Coupon,
     LiveSession,
     LiveSessionProduct,
     Product,
@@ -365,3 +366,44 @@ def test_ws_ccv_excludes_host_deduplicates_tabs_and_drops_on_disconnect(
 
     # After Host also leaves, room is completely empty
     assert live_room_manager.get_ccv(session.id) == 0
+
+
+def test_active_flash_voucher_returns_newest_triggered_voucher_first(
+    client: TestClient, db_session: Session
+) -> None:
+    fx = _seed_live_room(db_session, status_val="LIVE")
+    session: LiveSession = fx["session"]  # type: ignore[assignment]
+    now = datetime.now(timezone.utc)
+
+    # Seed an older long-lived demo voucher (ends in 30 days)
+    db_session.add(
+        Coupon(
+            code="LIVE5P-OLD",
+            discount_type="PERCENT",
+            discount_value=Decimal("10"),
+            min_order_amount=Decimal("500000"),
+            start_at=now - timedelta(days=1),
+            end_at=now + timedelta(days=30),
+            usage_limit=100,
+            voucher_type="FLASH_LIVE",
+            live_session_id=session.id,
+            is_active=True,
+        )
+    )
+    db_session.commit()
+
+    # Host triggers a fresh 5-minute Flash Voucher
+    client.post(
+        "/api/auth/login",
+        json={"email": "host_ws@techlive.vn", "password": "Password123!"},
+    )
+    created = client.post(
+        f"/api/live/{session.id}/flash-voucher",
+        json={"discount_type": "PERCENT", "discount_value": 15, "usage_limit": 20},
+    )
+    assert created.status_code == 201
+    newest_code = created.json()["code"]
+
+    detail = client.get(f"/api/live/{session.id}")
+    assert detail.status_code == 200
+    assert detail.json()["active_flash_voucher"]["code"] == newest_code

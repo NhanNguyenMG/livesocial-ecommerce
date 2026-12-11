@@ -74,7 +74,7 @@ def get_active_flash_voucher(db: Session, session_id: int) -> Coupon | None:
             Coupon.start_at <= now,
             Coupon.end_at > now,
         )
-        .order_by(Coupon.end_at.desc())
+        .order_by(Coupon.start_at.desc(), Coupon.id.desc())
         .limit(1)
     )
     return db.scalar(stmt)
