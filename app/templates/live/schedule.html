@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Lịch Livestream Săn Deal — TechLive Store{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Phòng Livestream & Lịch Phát sóng</h1>
+        <p class="text-sm text-slate-600 mt-1">Tham gia phiên Live, xem sản phẩm ghim và gõ cú pháp <code>#MUA &lt;mã&gt; &lt;SL&gt;</code> để chốt đơn tức thì.</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% for s in sessions %}
+    <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between">
+        <div class="p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full
+                    {% if s.status == 'LIVE' %}bg-rose-600 text-white
+                    {% elif s.status == 'SCHEDULED' %}bg-amber-100 text-amber-800
+                    {% else %}bg-slate-100 text-slate-600{% endif %}">
+                    {% if s.status == 'LIVE' %}● ĐANG PHÁT LIVE{% elif s.status == 'SCHEDULED' %}SẮP PHÁT SÓNG{% else %}ĐÃ KẾT THÚC{% endif %}
+                </span>
+                {% if s.status == 'LIVE' %}
+                <span class="text-xs text-rose-600 font-semibold"><span data-session-ccv="{{ s.id }}">{{ s.current_ccv }}</span> đang xem</span>
+                {% endif %}
+            </div>
+            <h2 class="font-bold text-lg text-slate-900">{{ s.title }}</h2>
+            <p class="text-sm text-slate-600 line-clamp-2">{{ s.description or '' }}</p>
+            <p class="text-xs text-slate-500">Lịch phát: {{ s.scheduled_at.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+            <a href="/live/{{ s.slug }}" class="flex-1 text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 rounded-lg">
+                {% if s.status == 'LIVE' %}Vào xem Live ngay{% else %}Xem chi tiết phiên{% endif %}
+            </a>
+            {% if current_user and current_user.role in ('HOST', 'ADMIN') %}
+            <a href="/host/live/{{ s.id }}" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg text-slate-700 hover:bg-white">
+                Host Panel
+            </a>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function refreshLiveCcv() {
+    try {
+        const res = await fetch("/api/live", { cache: "no-store" });
+        if (!res.ok) return;
+        const sessions = await res.json();
+        sessions.forEach((s) => {
+            const el = document.querySelector(`[data-session-ccv="${s.id}"]`);
+            if (el) el.textContent = String(s.current_ccv);
+        });
+    } catch (_) {}
+}
+window.addEventListener("pageshow", () => setTimeout(refreshLiveCcv, 150));
+setInterval(refreshLiveCcv, 5000);
+</script>
+{% endblock %}

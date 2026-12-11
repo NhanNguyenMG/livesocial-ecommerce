@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }} — TechLive Store{% endblock %}
+{% block content %}
+<div id="live-room-root" data-session-id="{{ session.id }}" class="space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span id="live-status-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full
+                    {% if session.status == 'LIVE' %}bg-rose-600 text-white{% elif session.status == 'SCHEDULED' %}bg-amber-100 text-amber-800{% else %}bg-slate-200 text-slate-700{% endif %}">
+                    {{ session.status }}
+                </span>
+                <span class="text-xs text-slate-600">Đang xem: <strong id="live-ccv-count">{{ session.current_ccv }}</strong></span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900">{{ session.title }}</h1>
+        </div>
+        {% if current_user and current_user.role in ('HOST', 'ADMIN') %}
+        <a href="/host/live/{{ session.id }}" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-slate-800">
+            Mở Bảng điều khiển Host
+        </a>
+        {% endif %}
+    </div>
+
+    <div
+        id="flash-voucher-banner"
+        {% if session.active_flash_voucher %}data-expires-at="{{ session.active_flash_voucher.end_at.isoformat() }}"{% endif %}
+        class="{% if not session.active_flash_voucher %}hidden{% endif %} bg-gradient-to-r from-amber-500 to-rose-600 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-3"
+    >
+        <div>
+            <p class="text-xs uppercase font-bold tracking-wider">Flash Voucher 5 Phút Trong Phòng Live</p>
+            <p class="text-lg font-bold">
+                Mã: <span id="flash-voucher-code" class="bg-white text-rose-700 px-2 py-0.5 rounded">{{ session.active_flash_voucher.code if session.active_flash_voucher else '' }}</span>
+                <span id="flash-voucher-desc" class="text-sm font-normal ml-2">
+                    {% if session.active_flash_voucher %}
+                        {% if session.active_flash_voucher.discount_type == 'PERCENT' %}Giảm {{ session.active_flash_voucher.discount_value }}%{% else %}Giảm {{ session.active_flash_voucher.discount_value | vnd }}{% endif %}
+                    {% endif %}
+                </span>
+            </p>
+        </div>
+        <div class="text-right">
+            <p class="text-xs">Còn lại</p>
+            <p id="flash-voucher-timer" class="text-2xl font-mono font-bold">--:--</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-5">
+            <div class="bg-slate-950 rounded-2xl aspect-video flex flex-col items-center justify-center text-white relative overflow-hidden p-6 text-center">
+                <span class="text-xs uppercase tracking-widest text-rose-400 font-semibold mb-2">TechLive Interactive Stream</span>
+                <p class="text-xl font-bold max-w-lg">{{ session.title }}</p>
+                <p class="text-xs text-slate-400 mt-2">Gõ cú pháp <code>#MUA &lt;mã_SP&gt; &lt;số_lượng&gt;</code> ở khung chat bên phải để hệ thống giữ hàng 15 phút và tạo đơn tự động.</p>
+            </div>
+
+            {% if session.pinned_product %}
+            <section class="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase text-indigo-700">Sản phẩm đang được Host ghim</span>
+                    <h2 id="pinned-product-name" class="text-lg font-bold text-slate-900">{{ session.pinned_product.name }}</h2>
+                    <p class="text-sm text-slate-600">
+                        Mã chốt: <strong id="pinned-product-code" class="text-rose-600">{{ session.pinned_product.live_code }}</strong> •
+                        Giá Live: <strong id="pinned-product-price" class="text-indigo-700">{{ session.pinned_product.live_price | vnd }}</strong> •
+                        <span id="pinned-product-stock" data-product-id="{{ session.pinned_product.product_id }}">Tồn kho: {{ session.pinned_product.stock_quantity }}</span>
+                    </p>
+                </div>
+                <button
+                    id="btn-quick-buy-pinned"
+                    type="button"
+                    data-live-code="{{ session.pinned_product.live_code }}"
+                    class="btn-quick-mua bg-rose-600 hover:bg-rose-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm"
+                >
+                    Điền nhanh #MUA {{ session.pinned_product.live_code }}
+                </button>
+            </section>
+            {% endif %}
+
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold text-base mb-3">Giỏ hàng ưu đãi trong phiên Live ({{ session.products | length }})</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for item in session.products %}
+                    <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">{{ item.live_code }}</span>
+                            <a href="/san-pham/{{ item.slug }}" class="block font-semibold text-sm text-slate-900 truncate mt-1 hover:text-indigo-600">{{ item.name }}</a>
+                            <p class="text-sm font-bold text-indigo-700">{{ item.live_price | vnd }}</p>
+                            <p class="text-xs text-slate-500" data-stock-product-id="{{ item.product_id }}">Còn {{ item.stock_quantity }}</p>
+                        </div>
+                        <button
+                            type="button"
+                            data-live-code="{{ item.live_code }}"
+                            class="btn-quick-mua shrink-0 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                        >
+                            #MUA
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <aside class="bg-white rounded-2xl border border-slate-200 flex flex-col h-[600px]">
+            <div class="px-4 py-3 border-b border-slate-200 font-bold text-sm">Bình luận & Chốt đơn Trực tiếp</div>
+            <div id="live-chat-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+                {% for c in session.recent_comments %}
+                <div class="{% if c.is_order_syntax %}p-2.5 rounded-lg bg-indigo-50 border border-indigo-200{% else %}p-2 rounded-lg bg-slate-50{% endif %} text-sm">
+                    <span class="font-semibold text-slate-900 mr-1.5">{{ c.user_name }}:</span>
+                    <span class="{% if c.is_order_syntax %}font-medium text-indigo-800{% else %}text-slate-700{% endif %}">{{ c.content }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="p-3 border-t border-slate-200 space-y-2">
+                <div id="live-chat-alert" class="hidden"></div>
+                {% if current_user %}
+                <form id="live-chat-form" class="flex gap-2">
+                    <input
+                        id="live-chat-input"
+                        type="text"
+                        placeholder="Nhập bình luận hoặc #MUA DT01 1..."
+                        class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                        Gửi
+                    </button>
+                </form>
+                {% else %}
+                <p class="text-xs text-slate-600 text-center">
+                    <a href="/dang-nhap" class="text-indigo-600 font-semibold hover:underline">Đăng nhập</a> để bình luận và chốt đơn tự động bằng cú pháp <code>#MUA</code>.
+                </p>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</div>
+
+<div id="order-draft-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-emerald-700">Chốt đơn Livestream Thành công!</h3>
+            <button id="btn-close-order-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+        </div>
+        <p class="text-sm text-slate-600">Hệ thống đã giữ tồn kho cho bạn trong <strong>15 phút</strong>. Vui lòng hoàn tất thanh toán để xác nhận đơn.</p>
+        <div class="bg-slate-50 rounded-xl p-4 text-sm space-y-1">
+            <p>Mã đơn hàng: <strong id="modal-order-code" class="text-indigo-700"></strong></p>
+            <p>Tổng thanh toán: <strong id="modal-order-amount" class="text-rose-600"></strong></p>
+        </div>
+        <div class="flex justify-center">
+            <img id="modal-order-qr" src="" alt="VietQR thanh toán nhanh" class="w-44 h-44 rounded-lg border border-slate-200">
+        </div>
+        <a id="modal-order-link" href="#" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">
+            Xem chi tiết đơn hàng
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/live.js"></script>
+{% endblock %}
