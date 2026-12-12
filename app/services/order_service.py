@@ -5,10 +5,19 @@ from decimal import Decimal
 import secrets
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Cart, CartItem, Coupon, Order, OrderItem, Payment, User
+from app.models import (
+    Cart,
+    CartItem,
+    Coupon,
+    LiveSessionProduct,
+    Order,
+    OrderItem,
+    Payment,
+    User,
+)
 from app.repositories import order_repo
 from app.schemas.order import (
     CartItemAdd,
@@ -315,6 +324,53 @@ def get_order_by_code(db: Session, user: User, order_code: str) -> OrderOut:
     return OrderOut.model_validate(order)
 
 
+def apply_coupon_to_order(
+    db: Session, user: User, order_code: str, coupon_code: str
+) -> OrderOut:
+    """Apply a valid coupon or 5-minute Flash Voucher to an existing PENDING order."""
+    order = order_repo.get_order_by_code(db, order_code)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
+        )
+    if order.user_id != user.id and user.role not in ("ADMIN", "STAFF"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to modify this order",
+        )
+    if order.status != "PENDING":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Coupons can only be applied to PENDING orders",
+        )
+
+    coupon_obj = order_repo.get_coupon_by_code(db, coupon_code, for_update=True)
+    discount = _evaluate_coupon(coupon_obj, order.subtotal_amount)
+    assert coupon_obj is not None
+    if coupon_obj.voucher_type == "FLASH_LIVE" and coupon_obj.live_session_id is not None:
+        if order.live_session_id != coupon_obj.live_session_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This Flash Voucher is only valid for its live session orders",
+            )
+
+    if order.coupon_id != coupon_obj.id:
+        coupon_obj.used_count += 1
+        order.coupon_id = coupon_obj.id
+
+    order.discount_amount = discount
+    order.total_amount = max(
+        Decimal("0"), order.subtotal_amount - discount + order.shipping_fee
+    )
+    if order.payment is not None:
+        order.payment.amount = order.total_amount
+    db.commit()
+
+    refreshed = order_repo.get_order_by_code(db, order.order_code)
+    assert refreshed is not None
+    return OrderOut.model_validate(refreshed)
+
+
 def cancel_order(
     db: Session, user: User, order_code: str, reason: str
 ) -> OrderOut:
@@ -340,6 +396,17 @@ def cancel_order(
         product = locked_products.get(item.product_id)
         if product is not None:
             product.stock_quantity += item.quantity
+        if order.order_source == "LIVE" and order.live_session_id is not None:
+            lsp = db.scalar(
+                select(LiveSessionProduct)
+                .where(
+                    LiveSessionProduct.live_session_id == order.live_session_id,
+                    LiveSessionProduct.product_id == item.product_id,
+                )
+                .with_for_update()
+            )
+            if lsp is not None:
+                lsp.sold_in_live = max(0, lsp.sold_in_live - item.quantity)
 
     order.status = "CANCELLED"
     order.cancel_reason = reason.strip()

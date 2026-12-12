@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_host: str = "127.0.0.1"
     app_port: int = 8000
+    base_url: str = "http://127.0.0.1:8000"
     secret_key: str = "dev-only-secret-key-change-in-env"
 
     database_url: str = "postgresql+psycopg://postgres:123456@localhost:5432/techlive_db"
@@ -18,6 +19,17 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 1440
     cookie_name: str = "access_token"
     cookie_secure: bool = False
+
+    # VNPay Sandbox
+    vnpay_tmn_code: str = "DEMO_TMN_CODE"
+    vnpay_hash_secret: str = "DEMO_HASH_SECRET"
+    vnpay_payment_url: str = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    vnpay_return_url: str = "http://127.0.0.1:8000/api/payments/vnpay/return"
+
+    # VietQR Dynamic
+    vietqr_bank_id: str = "MB"
+    vietqr_account_no: str = "0000000000"
+    vietqr_account_name: str = "TECHLIVE STORE"
 
     model_config = SettingsConfigDict(
         env_file=".env",

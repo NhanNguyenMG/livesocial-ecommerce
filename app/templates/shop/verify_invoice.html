@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Xác thực hóa đơn điện tử — TechLive Store{% endblock %}
+{% block content %}
+{% set v = verification if verification is defined else (result if result is defined else {}) %}
+{% set is_found = found if found is defined else v.get('found', False) %}
+{% set is_valid = valid if valid is defined else v.get('valid', False) %}
+{% set verified_order = order if order is defined else v.get('order', None) %}
+{% set hash_provided = provided_hash if provided_hash is defined else v.get('provided_hash', '') %}
+{% set hash_prefix = expected_hash_prefix if expected_hash_prefix is defined else v.get('expected_hash_prefix', '') %}
+{% set display_order_code = order_code if order_code is defined else (verified_order.order_code if verified_order else '') %}
+
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Chứng thực hóa đơn QR • SHA-256</p>
+                <h1 class="text-2xl font-bold text-slate-900 mt-1">
+                    Kết quả xác thực hóa đơn {{ display_order_code or '' }}
+                </h1>
+            </div>
+            {% if is_valid %}
+            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                HÓA ĐƠN HỢP LỆ
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                CHỨNG TỪ KHÔNG HỢP LỆ
+            </span>
+            {% endif %}
+        </div>
+
+        {% if is_valid and verified_order %}
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-emerald-900 text-sm space-y-1">
+            <p class="font-semibold">Chứng từ điện tử trùng khớp toàn vẹn với dữ liệu gốc trên hệ thống TechLive Store.</p>
+            <p class="text-emerald-800">Mã băm SHA-256 hợp lệ: <code class="font-mono bg-white/80 px-2 py-0.5 rounded">{{ verified_order.invoice_hash }}</code></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div>
+                <p class="text-slate-500">Mã đơn hàng</p>
+                <p class="font-bold text-indigo-700">{{ verified_order.order_code }}</p>
+                <p class="text-slate-500 mt-2">Trạng thái đơn</p>
+                <p class="font-semibold text-slate-900">{{ verified_order.status }} ({{ verified_order.order_source }})</p>
+            </div>
+            <div>
+                <p class="text-slate-500">Người nhận hàng</p>
+                <p class="font-semibold text-slate-900">{{ verified_order.receiver_name }} — {{ verified_order.receiver_phone }}</p>
+                <p class="text-slate-600 mt-1">{{ verified_order.shipping_address_text }}, {{ verified_order.shipping_province }}</p>
+                <p class="text-slate-500 mt-2">Phương thức thanh toán</p>
+                <p class="font-semibold text-slate-900">{{ verified_order.payment.gateway if verified_order.payment else 'COD' }}</p>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wide">Chi tiết sản phẩm</h2>
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4">
+                {% for item in verified_order.items %}
+                <div class="py-3 flex items-center justify-between gap-4 text-sm">
+                    <span class="text-slate-800">{{ item.product_name_snapshot }} × {{ item.quantity }}</span>
+                    <span class="font-semibold text-slate-900 shrink-0">{{ "{:,.0f}".format(item.subtotal | int).replace(",", ".") }}₫</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="space-y-1.5 text-sm border-t border-slate-200 pt-4">
+            <div class="flex justify-between text-slate-600">
+                <span>Tạm tính</span>
+                <span>{{ "{:,.0f}".format(verified_order.subtotal_amount | int).replace(",", ".") }}₫</span>
+            </div>
+            <div class="flex justify-between text-emerald-700">
+                <span>Giảm giá</span>
+                <span>-{{ "{:,.0f}".format(verified_order.discount_amount | int).replace(",", ".") }}₫</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+                <span>Phí vận chuyển</span>
+                <span>{{ "{:,.0f}".format(verified_order.shipping_fee | int).replace(",", ".") }}₫</span>
+            </div>
+            <div class="flex justify-between text-lg font-bold pt-2 border-t border-slate-200">
+                <span>Tổng thanh toán</span>
+                <span class="text-indigo-700">{{ "{:,.0f}".format(verified_order.total_amount | int).replace(",", ".") }}₫</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-4 text-rose-900 text-sm space-y-2">
+            {% if not is_found %}
+            <p class="font-semibold">Không tìm thấy đơn hàng mang mã "{{ display_order_code }}" trong hệ thống.</p>
+            <p>Vui lòng kiểm tra lại đường dẫn mã QR trên hóa đơn hoặc liên hệ bộ phận hỗ trợ TechLive Store.</p>
+            {% else %}
+            <p class="font-semibold">Mã xác thực SHA-256 không khớp với hóa đơn gốc hoặc đơn hàng chưa được xác nhận thanh toán.</p>
+            <p>
+                Mã băm đã quét:
+                <code class="font-mono bg-white/80 px-2 py-0.5 rounded">{{ hash_provided or '(trống)' }}</code>
+            </p>
+            {% if hash_prefix %}
+            <p>
+                Tiền tố mã băm hợp lệ trên hệ thống:
+                <code class="font-mono bg-white/80 px-2 py-0.5 rounded">{{ hash_prefix }}...</code>
+            </p>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="/" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold">
+                Quay về trang chủ TechLive Store
+            </a>
+            <a href="/san-pham" class="inline-flex items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 px-5 py-2.5 text-sm font-semibold">
+                Xem sản phẩm chính hãng
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

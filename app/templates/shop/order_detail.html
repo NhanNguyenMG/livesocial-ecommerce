@@ -1,47 +1,301 @@
 {% extends "base.html" %}
 {% block title %}Đơn hàng {{ order.order_code }} — TechLive Store{% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <div>
-            <p class="text-xs text-slate-500">Mã đơn hàng</p>
-            <h1 class="text-2xl font-bold text-indigo-700">{{ order.order_code }}</h1>
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+                <p class="text-xs text-slate-500">Mã đơn hàng</p>
+                <h1 class="text-2xl font-bold text-indigo-700">{{ order.order_code }}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-semibold
+                    {% if order.status == 'CONFIRMED' or order.status == 'DELIVERED' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                    {% elif order.status == 'CANCELLED' %}bg-rose-50 text-rose-700 border border-rose-200
+                    {% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+                    {{ order.status }}
+                </span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if order.order_source == 'LIVE' %}bg-rose-100 text-rose-700{% else %}bg-slate-100 text-slate-700{% endif %}">
+                    {{ order.order_source }}
+                </span>
+            </div>
         </div>
-        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">{{ order.status }}</span>
-    </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-        <div>
-            <p class="text-slate-500">Người nhận</p>
-            <p class="font-semibold">{{ order.receiver_name }} — {{ order.receiver_phone }}</p>
-            <p class="text-slate-600">{{ order.shipping_address_text }}, {{ order.shipping_province }}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div>
+                <p class="text-slate-500">Người nhận</p>
+                <p class="font-semibold">{{ order.receiver_name }} — {{ order.receiver_phone }}</p>
+                <p class="text-slate-600">{{ order.shipping_address_text }}, {{ order.shipping_province }}</p>
+            </div>
+            <div>
+                <p class="text-slate-500">Thanh toán &amp; Chứng từ</p>
+                <p class="font-semibold">
+                    Cổng: {{ order.payment.gateway if order.payment else 'COD' }}
+                    • Trạng thái TT: {{ order.payment.status if order.payment else 'PENDING' }}
+                </p>
+                {% if order.cancel_reason %}
+                <p class="text-rose-600 mt-1">Lý do hủy: {{ order.cancel_reason }}</p>
+                {% endif %}
+                {% if order.reserved_until and order.status == 'PENDING' %}
+                <p class="text-amber-700 text-xs mt-1">Giữ hàng Live đến: {{ order.reserved_until.strftime('%H:%M %d/%m/%Y') }} UTC</p>
+                {% endif %}
+            </div>
         </div>
-        <div>
-            <p class="text-slate-500">Nguồn đơn & Thanh toán</p>
-            <p class="font-semibold">Nguồn: {{ order.order_source }} • Cổng: {{ order.payment.gateway if order.payment else 'COD' }}</p>
-            {% if order.cancel_reason %}
-            <p class="text-rose-600 mt-1">Lý do hủy: {{ order.cancel_reason }}</p>
-            {% endif %}
-        </div>
-    </div>
 
-    <div class="divide-y divide-slate-100 border-y border-slate-100">
-        {% for item in order.items %}
-        <div class="py-3 flex justify-between text-sm">
-            <span>{{ item.product_name_snapshot }} × {{ item.quantity }}</span>
-            <span class="font-semibold">{{ item.subtotal | vnd }}</span>
+        <div class="divide-y divide-slate-100 border-y border-slate-100">
+            {% for item in order.items %}
+            <div class="py-3 flex justify-between text-sm">
+                <span>{{ item.product_name_snapshot }} × {{ item.quantity }}</span>
+                <span class="font-semibold">{{ item.subtotal | vnd }}</span>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
-    </div>
 
-    <div class="space-y-1 text-sm">
-        <div class="flex justify-between"><span>Tạm tính</span><span>{{ order.subtotal_amount | vnd }}</span></div>
-        <div class="flex justify-between text-emerald-700"><span>Giảm giá</span><span>-{{ order.discount_amount | vnd }}</span></div>
-        <div class="flex justify-between"><span>Phí vận chuyển</span><span>{{ order.shipping_fee | vnd }}</span></div>
-        <div class="flex justify-between text-lg font-bold pt-2 border-t border-slate-100">
-            <span>Tổng thanh toán</span>
-            <span class="text-indigo-700">{{ order.total_amount | vnd }}</span>
+        <div class="space-y-1 text-sm">
+            <div class="flex justify-between"><span>Tạm tính</span><span>{{ order.subtotal_amount | vnd }}</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Giảm giá</span><span>-{{ order.discount_amount | vnd }}</span></div>
+            <div class="flex justify-between"><span>Phí vận chuyển</span><span>{{ order.shipping_fee | vnd }}</span></div>
+            <div class="flex justify-between text-lg font-bold pt-2 border-t border-slate-100">
+                <span>Tổng thanh toán</span>
+                <span class="text-indigo-700">{{ order.total_amount | vnd }}</span>
+            </div>
         </div>
+
+        {% if order.status == 'PENDING' %}
+        <div class="border-t border-slate-200 pt-5 space-y-4">
+            <form id="apply-order-coupon-form" class="flex flex-wrap items-center gap-2 text-sm">
+                <input
+                    id="order-coupon-code"
+                    type="text"
+                    required
+                    placeholder="Nhập mã Flash Voucher / Referral / TECH10..."
+                    class="flex-1 min-w-[220px] border border-slate-300 rounded-lg px-3 py-2"
+                >
+                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold">
+                    Áp mã giảm giá
+                </button>
+            </form>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- VNPay Sandbox Box -->
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50">
+                    <h3 class="font-bold text-slate-900 text-sm">Thanh toán VNPay Sandbox (HMAC-SHA512)</h3>
+                    <button id="btn-vnpay-create" type="button" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+                        Tạo URL Thanh toán VNPay
+                    </button>
+                    <div id="vnpay-sandbox-panel" class="hidden space-y-2 text-xs">
+                        <a id="vnpay-external-link" href="#" target="_blank" class="block text-indigo-700 hover:underline font-medium break-all">
+                            Mở cổng VNPay Sandbox ↗
+                        </a>
+                        <a id="btn-vnpay-confirm-valid" href="#" class="block w-full text-center py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                            Xác nhận VNPay Sandbox (HMAC Hợp lệ)
+                        </a>
+                        <button id="btn-vnpay-tamper" type="button" class="w-full py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold">
+                            Thử giả mạo chữ ký VNPay (Demo Bảo mật)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VietQR Sandbox Box -->
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50">
+                    <h3 class="font-bold text-slate-900 text-sm">Thanh toán VietQR Động (Kiểm tra HMAC)</h3>
+                    <button id="btn-vietqr-create" type="button" class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">
+                        Tạo mã VietQR thanh toán
+                    </button>
+                    <div id="vietqr-panel" class="hidden space-y-2 text-xs">
+                        <div class="flex justify-center">
+                            <img id="vietqr-img" src="" alt="Mã VietQR thanh toán" class="w-40 h-40 rounded-lg border border-slate-200 bg-white">
+                        </div>
+                        <p class="text-slate-600 text-center">Mã tham chiếu: <strong id="vietqr-txn-ref"></strong></p>
+                        <button id="btn-vietqr-confirm-valid" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                            Xác nhận VietQR (HMAC Hợp lệ)
+                        </button>
+                        <button id="btn-vietqr-tamper" type="button" class="w-full py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold">
+                            Thử giả mạo chữ ký HMAC
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button id="btn-cancel-order" type="button" class="text-xs text-rose-600 hover:underline">
+                    Hủy đơn hàng này
+                </button>
+            </div>
+        </div>
+        {% elif order.status in ('CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED') %}
+        <div class="border-t border-slate-200 pt-5 space-y-3">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900">
+                <p class="font-semibold">Đơn hàng đã xác nhận và sẵn sàng xuất hóa đơn điện tử PDF kèm mã QR xác thực SHA-256.</p>
+                {% if order.invoice_hash %}
+                <p class="text-xs text-emerald-800 mt-1">Mã băm chứng từ: <code class="font-mono bg-white/80 px-2 py-0.5 rounded">{{ order.invoice_hash }}</code></p>
+                {% endif %}
+            </div>
+            <div class="flex flex-wrap gap-3 text-sm font-semibold">
+                <a href="/api/orders/{{ order.order_code }}/invoice.pdf" target="_blank" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">
+                    Tải Hóa đơn PDF (có QR)
+                </a>
+                <a href="/xac-thuc-hoa-don/{{ order.order_code }}?hash={{ order.invoice_hash or '' }}" class="px-5 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50">
+                    Kiểm tra Trang Xác thực QR →
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <p id="order-action-feedback" class="hidden text-sm px-4 py-3 rounded-xl border"></p>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const orderCode = "{{ order.order_code }}";
+    const feedback = document.getElementById("order-action-feedback");
+    let currentTamperedVnpayUrl = "";
+    let currentVietqrData = null;
+
+    function showFeedback(msg, ok = true) {
+        if (!feedback) return;
+        feedback.classList.remove("hidden");
+        feedback.className = ok
+            ? "text-sm px-4 py-3 rounded-xl border bg-emerald-50 text-emerald-700 border-emerald-200"
+            : "text-sm px-4 py-3 rounded-xl border bg-rose-50 text-rose-700 border-rose-200";
+        feedback.textContent = msg;
+    }
+
+    const couponForm = document.getElementById("apply-order-coupon-form");
+    if (couponForm) {
+        couponForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const code = document.getElementById("order-coupon-code").value.trim();
+            if (!code) return;
+            const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/apply-coupon`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                showFeedback(data.detail || "Không thể áp mã giảm giá.", false);
+            }
+        });
+    }
+
+    const vnpCreateBtn = document.getElementById("btn-vnpay-create");
+    if (vnpCreateBtn) {
+        vnpCreateBtn.addEventListener("click", async () => {
+            const res = await fetch("/api/payments/vnpay/create-url", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_code: orderCode })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showFeedback(data.detail || "Không thể tạo URL VNPay.", false);
+                return;
+            }
+            document.getElementById("vnpay-sandbox-panel").classList.remove("hidden");
+            document.getElementById("vnpay-external-link").href = data.payment_url;
+            document.getElementById("btn-vnpay-confirm-valid").href = data.sandbox_return_url;
+            currentTamperedVnpayUrl = data.tampered_return_url;
+            showFeedback("Đã tạo URL VNPay Sandbox ký HMAC-SHA512.");
+        });
+    }
+
+    const vnpTamperBtn = document.getElementById("btn-vnpay-tamper");
+    if (vnpTamperBtn) {
+        vnpTamperBtn.addEventListener("click", async () => {
+            if (!currentTamperedVnpayUrl) return;
+            const res = await fetch(currentTamperedVnpayUrl + "&format=json", {
+                headers: { Accept: "application/json" }
+            });
+            const data = await res.json();
+            showFeedback(`Đã chặn giả mạo VNPay (HTTP ${res.status}): ${data.detail} — Đã ghi SecurityAuditLog CRITICAL!`, false);
+        });
+    }
+
+    const qrCreateBtn = document.getElementById("btn-vietqr-create");
+    if (qrCreateBtn) {
+        qrCreateBtn.addEventListener("click", async () => {
+            const res = await fetch("/api/payments/vietqr/create", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_code: orderCode })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showFeedback(data.detail || "Không thể tạo VietQR.", false);
+                return;
+            }
+            currentVietqrData = data;
+            document.getElementById("vietqr-panel").classList.remove("hidden");
+            document.getElementById("vietqr-img").src = data.qr_url;
+            document.getElementById("vietqr-txn-ref").textContent = data.transaction_ref;
+            showFeedback("Đã tạo mã VietQR động kèm chữ ký sandbox.");
+        });
+    }
+
+    const qrConfirmBtn = document.getElementById("btn-vietqr-confirm-valid");
+    if (qrConfirmBtn) {
+        qrConfirmBtn.addEventListener("click", async () => {
+            if (!currentVietqrData) return;
+            const res = await fetch("/api/payments/vietqr/confirm-sandbox", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    order_code: orderCode,
+                    transaction_ref: currentVietqrData.transaction_ref,
+                    amount: currentVietqrData.amount,
+                    signature: currentVietqrData.sandbox_signature
+                })
+            });
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                const d = await res.json();
+                showFeedback(d.detail || "Xác nhận VietQR thất bại.", false);
+            }
+        });
+    }
+
+    const qrTamperBtn = document.getElementById("btn-vietqr-tamper");
+    if (qrTamperBtn) {
+        qrTamperBtn.addEventListener("click", async () => {
+            if (!currentVietqrData) return;
+            const res = await fetch("/api/payments/vietqr/confirm-sandbox", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    order_code: orderCode,
+                    transaction_ref: currentVietqrData.transaction_ref,
+                    amount: currentVietqrData.amount,
+                    signature: "tampered_invalid_signature_0000"
+                })
+            });
+            const d = await res.json();
+            showFeedback(`Đã chặn chữ ký VietQR giả mạo (HTTP ${res.status}): ${d.detail} — Đã ghi SecurityAuditLog CRITICAL!`, false);
+        });
+    }
+
+    const cancelBtn = document.getElementById("btn-cancel-order");
+    if (cancelBtn) {
+        cancelBtn.addEventListener("click", async () => {
+            const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/cancel`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reason: "Khách hủy đơn từ trang chi tiết" })
+            });
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                const d = await res.json();
+                showFeedback(d.detail || "Không thể hủy đơn.", false);
+            }
+        });
+    }
+})();
+</script>
 {% endblock %}

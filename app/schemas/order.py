@@ -70,6 +70,10 @@ class CancelOrderRequest(BaseModel):
     reason: str = Field(default="Cancelled by customer", min_length=2, max_length=255)
 
 
+class ApplyCouponRequest(BaseModel):
+    code: str = Field(min_length=2, max_length=40)
+
+
 class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -110,7 +114,9 @@ class OrderOut(BaseModel):
     total_amount: Decimal
     status: str
     order_source: str
-    cancel_reason: str | None
+    cancel_reason: str | None = None
+    invoice_hash: str | None = None
+    reserved_until: datetime | None = None
     created_at: datetime
     items: list[OrderItemOut]
     payment: PaymentOut | None = None
