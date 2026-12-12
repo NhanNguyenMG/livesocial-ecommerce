@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models import User
 from app.schemas.order import (
+    ApplyCouponRequest,
     CancelOrderRequest,
     CartItemAdd,
     CartItemUpdate,
@@ -86,6 +87,18 @@ def get_order(
     db: Session = Depends(get_db),
 ) -> OrderOut:
     return order_service.get_order_by_code(db, current_user, order_code)
+
+
+@router.post("/api/orders/{order_code}/apply-coupon", response_model=OrderOut)
+def apply_coupon_to_order(
+    order_code: str,
+    payload: ApplyCouponRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    return order_service.apply_coupon_to_order(
+        db, current_user, order_code, payload.code
+    )
 
 
 @router.post("/api/orders/{order_code}/cancel", response_model=OrderOut)

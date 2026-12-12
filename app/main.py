@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import auth, catalog, livestream, orders, pages
+from app.routers import auth, catalog, livestream, orders, pages, payments
 from app.services.reservation_sweeper import reservation_sweeper_loop
 
 
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="B2C Social Commerce & Automated Livestream Checkout Platform (ECOM430984 - E1)",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
@@ -37,6 +37,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(orders.router)
+app.include_router(payments.router)
 app.include_router(livestream.router)
 app.include_router(pages.router)
 

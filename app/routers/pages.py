@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -12,7 +12,12 @@ from app.core.database import get_db
 from app.core.security import get_optional_user
 from app.models import LiveSession, User
 from app.repositories import product_repo, user_repo
-from app.services import live_service, order_service, product_service
+from app.services import (
+    invoice_pdf_service,
+    live_service,
+    order_service,
+    product_service,
+)
 
 router = APIRouter(tags=["Storefront SSR"])
 templates = Jinja2Templates(directory="app/templates")
@@ -159,11 +164,14 @@ def cart_page(
 @router.get("/thanh-toan", response_class=HTMLResponse)
 def checkout_page(
     request: Request,
+    order: str | None = None,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     if current_user is None:
         return RedirectResponse(url="/dang-nhap", status_code=303)
+    if order:
+        return RedirectResponse(url=f"/don-hang/{order}", status_code=303)
     cart = order_service.get_cart(db, current_user)
     addresses = user_repo.list_user_addresses(db, current_user.id)
     default_address = addresses[0] if addresses else None
@@ -196,6 +204,29 @@ def order_detail_page(
             "current_user": current_user,
             "cart_count": _cart_count(db, current_user),
             "order": order,
+        },
+    )
+
+
+@router.get("/xac-thuc-hoa-don/{order_code}", response_class=HTMLResponse)
+def verify_invoice_page(
+    order_code: str,
+    request: Request,
+    hash_value: str = Query(default="", alias="hash"),
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    verification = invoice_pdf_service.verify_invoice_certificate(
+        db, order_code, hash_value
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="shop/verify_invoice.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "order_code": order_code,
+            "verification": verification,
         },
     )
 
