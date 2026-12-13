@@ -108,6 +108,8 @@ class OrderOut(BaseModel):
     receiver_phone: str
     shipping_address_text: str
     shipping_province: str
+    shipping_lat: float | None = None
+    shipping_lng: float | None = None
     subtotal_amount: Decimal
     discount_amount: Decimal
     shipping_fee: Decimal

@@ -4,11 +4,11 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import auth, catalog, livestream, orders, pages, payments
+from app.routers import auth, catalog, livestream, orders, pages, payments, shipping
 from app.services.reservation_sweeper import reservation_sweeper_loop
 
 
@@ -29,15 +29,27 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="B2C Social Commerce & Automated Livestream Checkout Platform (ECOM430984 - E1)",
-    version="0.3.0",
+    version="0.3.1",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next) -> Response:
+    """Attach baseline HTTP security headers to all application responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(orders.router)
 app.include_router(payments.router)
+app.include_router(shipping.router)
 app.include_router(livestream.router)
 app.include_router(pages.router)
 

@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Thanh toán — TechLive Store{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>#shipping-map { height: 240px; z-index: 1; }</style>
+{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Thanh toán đơn hàng</h1>
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <form id="checkout-form" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-        <h2 class="font-bold text-lg">Thông tin nhận hàng</h2>
+    <form id="checkout-form" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+        <h2 class="font-bold text-lg">Thông tin nhận hàng &amp; Định vị giao nhận (Leaflet + OSRM)</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
                 <label class="block font-medium mb-1">Họ tên người nhận</label>
@@ -12,13 +16,13 @@
             </div>
             <div>
                 <label class="block font-medium mb-1">Số điện thoại</label>
-                <input name="receiver_phone" required value="{{ default_address.receiver_phone if default_address else (current_user.phone or '') }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <input name="receiver_phone" required value="{{ default_address.receiver_phone if default_address else (current_user.phone or '0901234567') }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
             </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
                 <label class="block font-medium mb-1">Tỉnh / Thành phố</label>
-                <input name="shipping_province" required value="{{ default_address.province if default_address else 'TP. Ho Chi Minh' }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <input id="shipping-province" name="shipping_province" required value="{{ default_address.province if default_address else 'TP. Hồ Chí Minh' }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
             </div>
             <div>
                 <label class="block font-medium mb-1">Mã giảm giá (nếu có)</label>
@@ -31,14 +35,40 @@
         </div>
         <div class="text-sm">
             <label class="block font-medium mb-1">Địa chỉ giao hàng chi tiết</label>
-            <input name="shipping_address_text" required value="{% if default_address %}{{ default_address.street_detail }}, {{ default_address.ward }}, {{ default_address.district }}{% endif %}" placeholder="Số nhà, đường, phường/xã, quận/huyện" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <input name="shipping_address_text" required value="{% if default_address %}{{ default_address.street_detail }}, {{ default_address.ward }}, {{ default_address.district }}{% else %}01 Võ Văn Ngân, Linh Chiểu, TP. Thủ Đức{% endif %}" placeholder="Số nhà, đường, phường/xã, quận/huyện" class="w-full border border-slate-300 rounded-lg px-3 py-2">
         </div>
+
+        <!-- Leaflet Map Picker -->
+        <div class="space-y-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="font-semibold text-slate-800">Chọn tọa độ nhận hàng trên bản đồ</p>
+                    <p class="text-xs text-slate-500">Kho TechLive Store tại 01 Võ Văn Ngân, Thủ Đức (10.8506, 106.7719). Nhấp bản đồ hoặc chọn nhanh khu vực:</p>
+                </div>
+                <span id="shipping-estimate-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                    Đang tính phí ship...
+                </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2 text-xs">
+                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.8550" data-lng="106.7760" data-prov="TP. Hồ Chí Minh">Thủ Đức (~1km)</button>
+                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.7769" data-lng="106.7009" data-prov="TP. Hồ Chí Minh">Quận 1 (~14km)</button>
+                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.9804" data-lng="106.6519" data-prov="Bình Dương">Bình Dương (~25km)</button>
+                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="21.0278" data-lng="105.8342" data-prov="Hà Nội">Hà Nội (&gt;100km)</button>
+            </div>
+
+            <div id="shipping-map" class="w-full rounded-xl border border-slate-300 overflow-hidden bg-slate-200"></div>
+            <input type="hidden" id="shipping-lat" name="shipping_lat" value="{{ default_address.latitude if default_address and default_address.latitude else 10.7769 }}">
+            <input type="hidden" id="shipping-lng" name="shipping_lng" value="{{ default_address.longitude if default_address and default_address.longitude else 106.7009 }}">
+            <p id="shipping-distance-info" class="text-xs text-slate-600"></p>
+        </div>
+
         <div class="text-sm">
             <label class="block font-medium mb-1">Phương thức thanh toán</label>
             <select name="payment_gateway" class="w-full border border-slate-300 rounded-lg px-3 py-2">
                 <option value="COD">Thanh toán khi nhận hàng (COD)</option>
-                <option value="VNPAY">VNPay Sandbox (tích hợp hoàn chỉnh ở Sprint 3)</option>
-                <option value="VIETQR">Chuyển khoản VietQR</option>
+                <option value="VNPAY">VNPay Sandbox (Ký &amp; Kiểm tra HMAC-SHA512)</option>
+                <option value="VIETQR">Chuyển khoản VietQR Động (Kiểm tra HMAC)</option>
             </select>
         </div>
         <p id="checkout-error" class="text-sm text-rose-600 hidden"></p>
@@ -64,16 +94,111 @@
             <span id="discount-display">0₫</span>
         </div>
         <div class="flex justify-between text-slate-600">
-            <span>Phí vận chuyển dự kiến</span>
-            <span>{% if cart.subtotal >= 5000000 %}Miễn phí{% else %}25.000₫{% endif %}</span>
+            <span>Phí vận chuyển</span>
+            <span id="shipping-fee-display">{% if cart.subtotal >= 5000000 %}Miễn phí (0₫){% else %}25.000₫{% endif %}</span>
+        </div>
+        <div class="border-t border-slate-200 pt-3 flex justify-between text-base font-bold">
+            <span>Tổng thanh toán</span>
+            <span id="grand-total-display" class="text-indigo-700">{{ cart.subtotal | vnd }}</span>
         </div>
     </aside>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const subtotalVal = Number("{{ cart.subtotal }}");
+let discountVal = 0;
+let shippingVal = subtotalVal >= 5000000 ? 0 : 25000;
+
+function formatVnd(n) {
+    return Number(n || 0).toLocaleString("vi-VN") + "₫";
+}
+
+function updateOrderTotals() {
+    document.getElementById("discount-display").textContent = "-" + formatVnd(discountVal);
+    document.getElementById("shipping-fee-display").textContent =
+        shippingVal === 0 ? "Miễn phí (0₫)" : formatVnd(shippingVal);
+    const grand = Math.max(0, subtotalVal - discountVal + shippingVal);
+    document.getElementById("grand-total-display").textContent = formatVnd(grand);
+}
+
+const latInput = document.getElementById("shipping-lat");
+const lngInput = document.getElementById("shipping-lng");
+const provInput = document.getElementById("shipping-province");
+const distInfo = document.getElementById("shipping-distance-info");
+const shipBadge = document.getElementById("shipping-estimate-badge");
+
+async function estimateShippingAt(lat, lng) {
+    latInput.value = String(lat);
+    lngInput.value = String(lng);
+    try {
+        const res = await fetch("/api/shipping/estimate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lat, lng, subtotal_amount: subtotalVal })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        shippingVal = Number(data.shipping_fee || 0);
+        shipBadge.textContent = data.free_shipping
+            ? "Miễn phí vận chuyển (Đơn >= 5tr)"
+            : `Khoảng cách: ${data.distance_km} km • ${formatVnd(shippingVal)}`;
+        distInfo.textContent = `Tọa độ nhận: (${lat.toFixed(4)}, ${lng.toFixed(4)}) — Quãng đường ước tính ${data.distance_km} km (${data.source === "osrm" ? "OSRM Routing" : "Haversine Dự phòng"}).`;
+        updateOrderTotals();
+    } catch (_) {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    if (window.techliveTrack) {
+        window.techliveTrack("begin_checkout", null);
+    }
+    const initLat = Number(latInput.value) || 10.7769;
+    const initLng = Number(lngInput.value) || 106.7009;
+
+    if (typeof L !== "undefined") {
+        const map = L.map("shipping-map").setView([initLat, initLng], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 18,
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(map);
+
+        L.marker([10.8506, 106.7719]).addTo(map).bindPopup("Kho TechLive Store (Thủ Đức)");
+        const destMarker = L.marker([initLat, initLng], { draggable: true }).addTo(map);
+
+        const moveDest = (lat, lng, center = false) => {
+            destMarker.setLatLng([lat, lng]);
+            if (center) map.setView([lat, lng], 11);
+            void estimateShippingAt(lat, lng);
+        };
+
+        map.on("click", (e) => moveDest(e.latlng.lat, e.latlng.lng));
+        destMarker.on("dragend", () => {
+            const p = destMarker.getLatLng();
+            void estimateShippingAt(p.lat, p.lng);
+        });
+
+        document.querySelectorAll(".btn-geo-preset").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const lat = Number(btn.dataset.lat);
+                const lng = Number(btn.dataset.lng);
+                if (btn.dataset.prov && provInput) provInput.value = btn.dataset.prov;
+                moveDest(lat, lng, true);
+            });
+        });
+    } else {
+        document.querySelectorAll(".btn-geo-preset").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (btn.dataset.prov && provInput) provInput.value = btn.dataset.prov;
+                void estimateShippingAt(Number(btn.dataset.lat), Number(btn.dataset.lng));
+            });
+        });
+    }
+
+    void estimateShippingAt(initLat, initLng);
+});
+
 const couponBtn = document.getElementById("btn-apply-coupon");
 if (couponBtn) {
     couponBtn.addEventListener("click", async () => {
@@ -88,9 +213,10 @@ if (couponBtn) {
         msg.classList.remove("hidden");
         const data = await res.json();
         if (res.ok) {
+            discountVal = Number(data.discount_amount || 0);
             msg.className = "text-xs mt-1 text-emerald-600";
             msg.textContent = `Áp dụng thành công mã ${data.code}`;
-            document.getElementById("discount-display").textContent = "-" + Number(data.discount_amount).toLocaleString("vi-VN") + "₫";
+            updateOrderTotals();
         } else {
             msg.className = "text-xs mt-1 text-rose-600";
             msg.textContent = data.detail || "Mã không hợp lệ";
@@ -108,6 +234,8 @@ document.getElementById("checkout-form").addEventListener("submit", async (e) =>
         receiver_phone: form.get("receiver_phone"),
         shipping_province: form.get("shipping_province"),
         shipping_address_text: form.get("shipping_address_text"),
+        shipping_lat: Number(latInput.value) || null,
+        shipping_lng: Number(lngInput.value) || null,
         coupon_code: form.get("coupon_code") || null,
         payment_method: method,
         payment_gateway: gateway
@@ -120,6 +248,9 @@ document.getElementById("checkout-form").addEventListener("submit", async (e) =>
     const errEl = document.getElementById("checkout-error");
     if (res.ok) {
         const order = await res.json();
+        if (window.techliveTrack) {
+            window.techliveTrack("purchase", order.order_code);
+        }
         window.location.href = `/don-hang/${order.order_code}`;
     } else {
         const data = await res.json();

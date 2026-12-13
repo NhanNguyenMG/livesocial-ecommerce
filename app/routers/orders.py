@@ -1,6 +1,6 @@
 """Shopping cart, coupon validation, checkout, and order management REST endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -20,6 +20,10 @@ from app.schemas.order import (
 from app.services import order_service
 
 router = APIRouter(tags=["Cart & Orders"])
+
+
+def _extract_client_ip(request: Request) -> str:
+    return request.client.host if request.client else "127.0.0.1"
 
 
 @router.get("/api/cart", response_model=CartOut)
@@ -105,7 +109,14 @@ def apply_coupon_to_order(
 def cancel_order(
     order_code: str,
     payload: CancelOrderRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> OrderOut:
-    return order_service.cancel_order(db, current_user, order_code, payload.reason)
+    return order_service.cancel_order(
+        db,
+        current_user,
+        order_code,
+        payload.reason,
+        client_ip=_extract_client_ip(request),
+    )

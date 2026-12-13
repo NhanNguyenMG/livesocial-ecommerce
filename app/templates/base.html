@@ -6,6 +6,7 @@
     <title>{% block title %}TechLive Store — Điện thoại & Phụ kiện Chính hãng{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}Hệ thống TMĐT bán điện thoại, máy tính bảng và phụ kiện chính hãng tích hợp Livestream chốt đơn tự động.{% endblock %}">
     <script src="https://cdn.tailwindcss.com"></script>
+    {% block head_extra %}{% endblock %}
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
     {% include "partials/navbar.html" %}
