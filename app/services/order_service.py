@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.security_hardening import check_and_log_suspicious_cancel
 from app.models import (
     Cart,
     CartItem,
@@ -19,6 +20,7 @@ from app.models import (
     User,
 )
 from app.repositories import order_repo
+from app.services import shipping_service
 from app.schemas.order import (
     CartItemAdd,
     CartItemOut,
@@ -255,11 +257,20 @@ def checkout_web_order(
             assert coupon_obj is not None
             coupon_obj.used_count += 1
 
-        shipping_fee = (
-            Decimal("0")
-            if subtotal >= FREE_SHIPPING_THRESHOLD
-            else DEFAULT_SHIPPING_FEE
-        )
+        if payload.shipping_lat is not None and payload.shipping_lng is not None:
+            ship_est = shipping_service.estimate_shipping(
+                payload.shipping_lat,
+                payload.shipping_lng,
+                subtotal,
+                use_osrm=False,
+            )
+            shipping_fee = Decimal(str(ship_est["shipping_fee"]))
+        else:
+            shipping_fee = (
+                Decimal("0")
+                if subtotal >= FREE_SHIPPING_THRESHOLD
+                else DEFAULT_SHIPPING_FEE
+            )
         total_amount = max(Decimal("0"), subtotal - discount_amount + shipping_fee)
 
         order = Order(
@@ -372,7 +383,12 @@ def apply_coupon_to_order(
 
 
 def cancel_order(
-    db: Session, user: User, order_code: str, reason: str
+    db: Session,
+    user: User,
+    order_code: str,
+    reason: str,
+    *,
+    client_ip: str = "127.0.0.1",
 ) -> OrderOut:
     order = order_repo.get_order_by_code(db, order_code)
     if order is None:
@@ -411,6 +427,11 @@ def cancel_order(
     order.status = "CANCELLED"
     order.cancel_reason = reason.strip()
     db.commit()
+
+    if order.order_source == "LIVE":
+        check_and_log_suspicious_cancel(
+            db, user_id=order.user_id, client_ip=client_ip
+        )
 
     refreshed = order_repo.get_order_by_code(db, order.order_code)
     assert refreshed is not None

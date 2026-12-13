@@ -20,7 +20,7 @@ from app.schemas.livestream import (
     LiveSessionSummaryOut,
     PinProductRequest,
 )
-from app.services import live_order_parser, live_service
+from app.services import email_service, live_order_parser, live_service
 
 router = APIRouter(tags=["Livestream"])
 
@@ -53,6 +53,9 @@ async def start_live_session(
     db: Session = Depends(get_db),
 ) -> LiveSessionSummaryOut:
     summary = live_service.start_session(db, session_id)
+    session_orm = livestream_repo.get_session_by_id(db, session_id)
+    if session_orm is not None:
+        email_service.notify_live_reminders(db, session_orm, settings.base_url)
     await live_room_manager.broadcast(
         session_id, {"type": "session_status", "status": summary.status}
     )

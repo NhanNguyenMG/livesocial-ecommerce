@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     vietqr_account_no: str = "0000000000"
     vietqr_account_name: str = "TECHLIVE STORE"
 
+    # SMTP Email Reminders
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
