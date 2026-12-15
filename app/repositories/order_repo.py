@@ -70,3 +70,16 @@ def list_user_orders(db: Session, user_id: int) -> list[Order]:
         .order_by(Order.created_at.desc())
     )
     return list(db.scalars(stmt).all())
+
+
+def list_admin_orders(
+    db: Session, *, status_filter: str | None = None, limit: int = 100
+) -> list[Order]:
+    stmt = (
+        select(Order)
+        .options(selectinload(Order.items), joinedload(Order.payment))
+        .order_by(Order.created_at.desc())
+    )
+    if status_filter and status_filter != "ALL":
+        stmt = stmt.where(Order.status == status_filter.strip().upper())
+    return list(db.scalars(stmt.limit(limit)).all())
