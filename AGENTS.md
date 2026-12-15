@@ -19,8 +19,9 @@ Trước mọi hành động hoặc phản hồi, agent phải kiểm tra và k�
    - Trước mỗi Sprint mới, nếu còn điểm mở (giao diện, cấu hình thanh toán, biến môi trường...), phải hỏi ngắn gọn để chốt trước — không đoán mò.
 
 2. **`using-git-worktrees` (Cô lập nhánh phát triển)**
-   - Nhánh chuẩn: `main` (ổn định), `dev` (tích hợp), `feature/sprint-<n>-<ten>` (phát triển từng Sprint).
-   - Luôn tách nhánh/worktree sạch cho từng Sprint để không làm hỏng code đã chạy ổn định.
+   - Nhánh chuẩn: `main` (ổn định), `dev` (tích hợp), `feat/<ten-chuc-nang>` (phát triển theo từng cụm tính năng lớn: `feat/core-ecommerce`, `feat/livestream-auto-checkout`, `feat/payment-invoice-shipping`, `feat/seo-marketing-tracking`, `feat/admin-bi-dashboard`).
+   - Chia commit gọn theo từng module bên trong nhánh (`feat(db): ...`, `feat(auth): ...`, `feat(catalog): ...`) để dễ theo dõi và rollback.
+   - Luôn tách nhánh sạch từ `dev` cho từng giai đoạn để không làm hỏng code đã chạy ổn định.
 
 3. **`writing-plans` + CỔNG DUYỆT BẮT BUỘC (Anti-Waste Gate)**
    - Agent tự soạn kế hoạch chi tiết cho Sprint (chia nhỏ thành các task rõ ràng: đường dẫn file, mục tiêu, lệnh kiểm tra) dựa trên `SPEC.md`, lưu vào `docs/plans/sprint-<n>-plan.md`.
@@ -50,6 +51,12 @@ Trước mọi hành động hoặc phản hồi, agent phải kiểm tra và k�
 ---
 
 ## 3. Quy ước Mã nguồn & Giao tiếp
+- **Kiến trúc Phân tầng Kín (Strict Closed Layered Architecture — No Layer Skipping):** Mọi lời gọi giữa các tầng bắt buộc đi tuần tự một chiều từ trên xuống: `Router -> Service -> Repository -> Model/Database`, không vòng lặp import và không gọi tắt:
+  - `Router` tuyệt đối không import trực tiếp `Repository` hay chạy truy vấn DB (`select()`, `db.scalar()`, `db.execute()`, `db.commit()`); chỉ nhận/validate request, gọi `Service` và trả response.
+  - `Service` xử lý nghiệp vụ và gọi xuống `Repository` (không gọi ngược lên `Router`).
+  - `Repository` phụ trách toàn bộ truy vấn/lưu trữ CSDL (không gọi ngược lên `Service` hay `Router`).
+  - `Models` và `Schemas` giữ độc lập hoàn toàn với tầng nghiệp vụ và transport.
 - **Code:** Mọi comment, log, thông báo hệ thống, tên biến/hàm và tiêu đề cửa sổ trong code viết bằng **tiếng Anh rõ ràng** (trừ nội dung giao diện người dùng hiển thị tiếng Việt của website bán hàng).
 - **Giải thích cho người dùng:** Khi giới thiệu hàm hoặc cấu trúc kỹ thuật mới, giải thích ngắn gọn đủ 4 ý: *(1) Cú pháp, (2) Tham số đầu vào & kiểu dữ liệu, (3) Cơ chế hoạt động & giá trị trả về, (4) Mục đích thực tế trong bài toán*.
 - **Giữ môi trường sạch:** Không tạo file thừa ngoài cấu trúc thư mục đã chốt trong `SPEC.md`; luôn giữ `.env` trong `.gitignore`.
+- **Cấm tự ý commit / push GitHub:** TUYỆT ĐỐI KHÔNG tự chạy `git commit` hoặc `git push` khi chưa có sự đồng ý rõ ràng từ người dùng (để người dùng tự kiểm tra toàn bộ file thay đổi trước khi ghi vào lịch sử GitHub).
