@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Admin BI Dashboard — TechLive Store{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Top Header & Admin Navigation -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Trung tâm Phân tích & Điều hành</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Admin Interactive BI Dashboard</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                Phân tích doanh thu đa kênh, hiệu suất Livestream thời gian thực, bản đồ 63 tỉnh/thành và giám sát an toàn vận hành.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <a href="/admin/dashboard" class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
+                BI Dashboard
+            </a>
+            <a href="/admin/products" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Quản lý Kho SP
+            </a>
+            <a href="/admin/orders" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Quản lý Đơn hàng
+            </a>
+            <button id="btn-refresh-dashboard" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white">
+                Làm mới dữ liệu
+            </button>
+        </div>
+    </div>
+
+    <div id="dashboard-alert" class="hidden text-sm px-4 py-3 rounded-xl border"></div>
+
+    <!-- Global Dynamic Filter Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-sm">
+            <div>
+                <label for="filter-range" class="block text-xs font-semibold text-slate-600 mb-1">Khoảng thời gian</label>
+                <select id="filter-range" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="7d">7 ngày gần đây</option>
+                    <option value="30d">30 ngày gần đây</option>
+                    <option value="90d">3 tháng (90 ngày)</option>
+                    <option value="180d" selected>6 tháng (180 ngày)</option>
+                    <option value="all">Toàn thời gian</option>
+                </select>
+            </div>
+            <div>
+                <label for="filter-date-from" class="block text-xs font-semibold text-slate-600 mb-1">Từ ngày</label>
+                <input id="filter-date-from" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="filter-date-to" class="block text-xs font-semibold text-slate-600 mb-1">Đến ngày</label>
+                <input id="filter-date-to" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="filter-category" class="block text-xs font-semibold text-slate-600 mb-1">Danh mục sản phẩm</label>
+                <select id="filter-category" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Tất cả danh mục</option>
+                    <option value="SMARTPHONE">Điện thoại (Smartphone)</option>
+                    <option value="TABLET">Máy tính bảng (Tablet)</option>
+                    <option value="EARPHONE">Tai nghe (Earphone)</option>
+                    <option value="CHARGER">Củ sạc (Charger)</option>
+                    <option value="CABLE">Cáp sạc (Cable)</option>
+                </select>
+            </div>
+            <div>
+                <label for="filter-utm" class="block text-xs font-semibold text-slate-600 mb-1">Nguồn UTM</label>
+                <select id="filter-utm" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Tất cả kênh UTM</option>
+                </select>
+            </div>
+            <div>
+                <label for="filter-order-source" class="block text-xs font-semibold text-slate-600 mb-1">Nguồn đơn hàng</label>
+                <div class="flex gap-2">
+                    <select id="filter-order-source" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="ALL">Tất cả (ALL)</option>
+                        <option value="WEB">Website (WEB)</option>
+                        <option value="LIVE">Livestream (LIVE)</option>
+                    </select>
+                    <button id="btn-reset-filters" type="button" class="px-3 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 text-xs font-semibold shrink-0">
+                        Đặt lại
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Cross-Filter Badges -->
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+            <span class="text-xs font-medium text-slate-500">Lọc chéo (Cross-filter):</span>
+            <div id="active-cross-filters" class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-slate-400">Chưa chọn — Nhấp vào cột UTM hoặc Tỉnh/Thành trên bản đồ để lọc nhanh.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng doanh thu</p>
+            <p id="kpi-revenue" class="text-2xl font-bold text-indigo-700 mt-1.5">—</p>
+            <p id="kpi-revenue-sub" class="text-xs text-slate-500 mt-1">Đang tải dữ liệu...</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng đơn hàng</p>
+            <p id="kpi-orders" class="text-2xl font-bold text-slate-900 mt-1.5">—</p>
+            <p id="kpi-orders-sub" class="text-xs text-slate-500 mt-1">Đang tải dữ liệu...</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tỷ lệ chốt Live</p>
+            <p id="kpi-live-rate" class="text-2xl font-bold text-emerald-600 mt-1.5">—</p>
+            <p id="kpi-live-rate-sub" class="text-xs text-slate-500 mt-1">Đang tải dữ liệu...</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cảnh báo Bảo mật</p>
+            <p id="kpi-alerts" class="text-2xl font-bold text-rose-600 mt-1.5">—</p>
+            <p id="kpi-alerts-sub" class="text-xs text-slate-500 mt-1">
+                <a href="#security-monitor-card" class="text-indigo-600 hover:underline">Xem chi tiết an toàn vận hành →</a>
+            </p>
+        </div>
+    </section>
+
+    <!-- Chart Row 1: Real-time Dual-axis Live Timeline + Conversion Funnel -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="font-bold text-base text-slate-900">1. Diễn biến Phiên Livestream (Real-time Dual-axis)</h2>
+                    <p class="text-xs text-slate-500">Trục trái: CCV &amp; Bình luận/phút • Trục phải: Doanh thu theo từng phút</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="timeline-ws-status" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                        Chờ dữ liệu
+                    </span>
+                    <select id="live-session-select" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white max-w-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Đang tải danh sách phiên Live...</option>
+                    </select>
+                </div>
+            </div>
+            <div id="chart-live-timeline" class="w-full h-80"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div class="mb-4">
+                <h2 class="font-bold text-base text-slate-900">2. Phễu Chuyển đổi Khách hàng</h2>
+                <p class="text-xs text-slate-500">Theo dõi hành trình từ Tiếp cận đến Thanh toán thành công</p>
+            </div>
+            <div id="chart-funnel" class="w-full h-80"></div>
+        </div>
+    </section>
+
+    <!-- Chart Row 2: Live Conversion vs Cancel + Cancel Reasons -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="font-bold text-base text-slate-900">3. Hiệu quả Chốt đơn sau Live &amp; Phân tích Lý do Hủy</h2>
+                <p class="text-xs text-slate-500">So sánh tỷ lệ đơn thành công và đơn hủy theo tháng cùng các nguyên nhân hủy phổ biến</p>
+            </div>
+            <div id="conv-summary-pills" class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Thành công: —</span>
+                <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">Hủy đơn: —</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div id="chart-live-conversion" class="w-full h-72"></div>
+            <div id="chart-cancel-reasons" class="w-full h-72"></div>
+        </div>
+    </section>
+
+    <!-- Chart Row 3: UTM Channels + 63-Province Vietnam Geo-Map -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="font-bold text-base text-slate-900">4a. Doanh thu &amp; Đơn hàng theo Kênh UTM</h2>
+                    <p class="text-xs text-slate-500">Nhấp trực tiếp vào một cột UTM để bật/tắt Cross-filter toàn Dashboard</p>
+                </div>
+            </div>
+            <div id="chart-utm" class="w-full h-96"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="font-bold text-base text-slate-900">4b. Bản đồ Phân bổ Đơn hàng 63 Tỉnh/Thành Việt Nam</h2>
+                    <p class="text-xs text-slate-500">Nhấp vào bất kỳ tỉnh/thành nào trên bản đồ để lọc chéo đơn hàng và doanh thu</p>
+                </div>
+            </div>
+            <div id="chart-geo-map" class="w-full h-96"></div>
+        </div>
+    </section>
+
+    <!-- Section 5: Security & Operational Safety Monitor -->
+    <section id="security-monitor-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-base text-slate-900">5. Giám sát An toàn Vận hành &amp; Chống Gian lận</h2>
+                <p class="text-xs text-slate-500">Theo dõi sai checksum thanh toán, đăng nhập bất thường, hủy đơn hàng loạt và spam/click ảo</p>
+            </div>
+            <span id="sec-failure-rate" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+                Tỷ lệ lỗi thanh toán: —
+            </span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5">
+                <p class="text-xs font-medium text-rose-700">Lỗi Checksum / HMAC</p>
+                <p id="sec-checksum" class="text-xl font-bold text-rose-800 mt-1">0</p>
+            </div>
+            <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+                <p class="text-xs font-medium text-amber-800">Đăng nhập bất thường</p>
+                <p id="sec-login" class="text-xl font-bold text-amber-900 mt-1">0</p>
+            </div>
+            <div class="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5">
+                <p class="text-xs font-medium text-orange-800">Hủy đơn Live bất thường</p>
+                <p id="sec-cancel" class="text-xl font-bold text-orange-900 mt-1">0</p>
+            </div>
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5">
+                <p class="text-xs font-medium text-indigo-800">Spam &amp; Click ảo Referral</p>
+                <p id="sec-spam" class="text-xl font-bold text-indigo-900 mt-1">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Xu hướng cảnh báo bảo mật theo ngày</h3>
+                <div id="chart-security-trend" class="w-full h-64"></div>
+            </div>
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Top IP có nhiều cảnh báo</h3>
+                <ul id="security-top-ips" class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-sm bg-slate-50/50"></ul>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Nhật ký sự kiện bảo mật gần đây</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="min-w-full text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                        <tr>
+                            <th class="px-3 py-2.5">Thời gian</th>
+                            <th class="px-3 py-2.5">Mức độ</th>
+                            <th class="px-3 py-2.5">Phân loại</th>
+                            <th class="px-3 py-2.5">Địa chỉ IP</th>
+                            <th class="px-3 py-2.5">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody id="security-logs-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Drill-down Order Details Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="font-bold text-base text-slate-900">Bảng Chi tiết Đơn hàng (Drill-down)</h2>
+                <p class="text-xs text-slate-500">Tự động cập nhật theo bộ lọc toàn cục và lựa chọn Cross-filter hiện tại</p>
+            </div>
+            <span id="drilldown-count" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                0 đơn khớp bộ lọc
+            </span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="min-w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                        <th class="px-3 py-3">Mã đơn</th>
+                        <th class="px-3 py-3">Khách hàng / Ngày đặt</th>
+                        <th class="px-3 py-3">Tỉnh / Thành</th>
+                        <th class="px-3 py-3">Nguồn</th>
+                        <th class="px-3 py-3">UTM</th>
+                        <th class="px-3 py-3">Trạng thái</th>
+                        <th class="px-3 py-3 text-right">Tổng tiền</th>
+                        <th class="px-3 py-3">Sản phẩm</th>
+                    </tr>
+                </thead>
+                <tbody id="drilldown-tbody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

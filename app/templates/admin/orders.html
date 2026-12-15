@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Quản lý Đơn hàng — Admin TechLive Store{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Top Header & Admin Navigation -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Xử lý Đơn hàng &amp; Xuất Hóa đơn PDF</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Quản lý Đơn hàng ({{ orders | length }})</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                Theo dõi đơn Web/Live, cập nhật trạng thái giao nhận và tải chứng từ hóa đơn PDF có mã QR.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <a href="/admin/dashboard" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+                BI Dashboard
+            </a>
+            <a href="/admin/products" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+                Quản lý Kho SP
+            </a>
+            <a href="/admin/orders" class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
+                Quản lý Đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <p id="admin-orders-feedback" class="hidden text-sm px-4 py-3 rounded-xl border"></p>
+
+    <!-- Status Filter Tabs -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center gap-2 text-xs font-semibold">
+        {% set is_all = (not selected_status or selected_status == 'ALL') %}
+        <a
+            href="/admin/orders"
+            class="px-3.5 py-2 rounded-lg {% if is_all %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+        >
+            ALL
+        </a>
+        {% for st in ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED'] %}
+        <a
+            href="/admin/orders?status={{ st }}"
+            class="px-3.5 py-2 rounded-lg {% if selected_status == st %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+        >
+            {{ st }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3">Mã đơn</th>
+                        <th class="px-4 py-3">Người nhận</th>
+                        <th class="px-4 py-3">Tỉnh / Thành</th>
+                        <th class="px-4 py-3">Nguồn</th>
+                        <th class="px-4 py-3 text-right">Tổng tiền</th>
+                        <th class="px-4 py-3">Trạng thái</th>
+                        <th class="px-4 py-3 text-right">Hóa đơn &amp; Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for o in orders %}
+                    <tr class="order-row hover:bg-slate-50" data-order-code="{{ o.order_code }}">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <a href="/don-hang/{{ o.order_code }}" class="font-bold text-indigo-700 hover:underline">
+                                {{ o.order_code }}
+                            </a>
+                            {% if o.created_at %}
+                            <p class="text-[11px] text-slate-400 mt-0.5">{{ o.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="font-medium text-slate-900">{{ o.receiver_name }}</p>
+                            <p class="text-xs text-slate-500">{{ o.receiver_phone }}</p>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-slate-700">
+                            {{ o.shipping_province }}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if o.order_source == 'LIVE' %}bg-rose-100 text-rose-700{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                {{ o.order_source }}
+                            </span>
+                            {% if o.utm_source %}
+                            <span class="ml-1 text-xs text-slate-400">{{ o.utm_source }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right font-bold text-slate-900">
+                            {{ o.total_amount | vnd }}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <select
+                                class="order-status-select border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                data-order-code="{{ o.order_code }}"
+                                data-prev-status="{{ o.status }}"
+                            >
+                                {% for st in ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED'] %}
+                                <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <span class="invoice-link-slot" data-order-code="{{ o.order_code }}">
+                                    {% if o.status not in ('PENDING', 'CANCELLED') %}
+                                    <a
+                                        href="/api/orders/{{ o.order_code }}/invoice.pdf"
+                                        target="_blank"
+                                        class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200"
+                                    >
+                                        PDF Hóa đơn
+                                    </a>
+                                    {% endif %}
+                                </span>
+                                <a
+                                    href="/don-hang/{{ o.order_code }}"
+                                    class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold"
+                                >
+                                    Chi tiết
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-400">Không có đơn hàng nào khớp bộ lọc trạng thái này.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    "use strict";
+
+    const feedbackEl = document.getElementById("admin-orders-feedback");
+
+    function showFeedback(message, ok = true) {
+        if (!feedbackEl) return;
+        feedbackEl.classList.remove("hidden");
+        feedbackEl.className = ok
+            ? "text-sm px-4 py-3 rounded-xl border bg-emerald-50 text-emerald-700 border-emerald-200"
+            : "text-sm px-4 py-3 rounded-xl border bg-rose-50 text-rose-700 border-rose-200";
+        feedbackEl.textContent = message;
+    }
+
+    function updateInvoiceSlot(orderCode, newStatus) {
+        const slot = document.querySelector(`.invoice-link-slot[data-order-code="${CSS.escape(orderCode)}"]`);
+        if (!slot) return;
+        slot.replaceChildren();
+        if (newStatus !== "PENDING" && newStatus !== "CANCELLED") {
+            const a = document.createElement("a");
+            a.href = `/api/orders/${encodeURIComponent(orderCode)}/invoice.pdf`;
+            a.target = "_blank";
+            a.className = "px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200";
+            a.textContent = "PDF Hóa đơn";
+            slot.appendChild(a);
+        }
+    }
+
+    document.querySelectorAll(".order-status-select").forEach((selectEl) => {
+        selectEl.addEventListener("change", async () => {
+            const orderCode = selectEl.dataset.orderCode;
+            const prevStatus = selectEl.dataset.prevStatus || selectEl.value;
+            const nextStatus = selectEl.value;
+
+            selectEl.disabled = true;
+            try {
+                const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/status`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: nextStatus }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    selectEl.value = prevStatus;
+                    showFeedback(data.detail || `Không thể cập nhật đơn ${orderCode}.`, false);
+                    return;
+                }
+                const finalStatus = data.status || nextStatus;
+                selectEl.dataset.prevStatus = finalStatus;
+                selectEl.value = finalStatus;
+                updateInvoiceSlot(orderCode, finalStatus);
+                showFeedback(`Đã cập nhật đơn ${orderCode} sang trạng thái ${finalStatus}.`, true);
+            } catch (err) {
+                selectEl.value = prevStatus;
+                showFeedback(`Lỗi kết nối khi cập nhật đơn ${orderCode}: ${err.message}`, false);
+            } finally {
+                selectEl.disabled = false;
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

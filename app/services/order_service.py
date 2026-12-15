@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security_hardening import check_and_log_suspicious_cancel
 from app.models import (
     Cart,
@@ -20,7 +21,6 @@ from app.models import (
     User,
 )
 from app.repositories import order_repo
-from app.services import shipping_service
 from app.schemas.order import (
     CartItemAdd,
     CartItemOut,
@@ -30,6 +30,7 @@ from app.schemas.order import (
     CouponValidateOut,
     OrderOut,
 )
+from app.services import payment_service, shipping_service
 
 FREE_SHIPPING_THRESHOLD = Decimal("5000000")
 DEFAULT_SHIPPING_FEE = Decimal("25000")
@@ -438,6 +439,74 @@ def cancel_order(
             db, user_id=order.user_id, client_ip=client_ip
         )
 
+    refreshed = order_repo.get_order_by_code(db, order.order_code)
+    assert refreshed is not None
+    return OrderOut.model_validate(refreshed)
+
+
+def list_admin_orders(
+    db: Session, *, status_filter: str | None = None, limit: int = 100
+) -> list[Order]:
+    return order_repo.list_admin_orders(
+        db, status_filter=status_filter, limit=limit
+    )
+
+
+def update_order_status(
+    db: Session,
+    order_code: str,
+    new_status: str,
+    cancel_reason: str | None = None,
+) -> OrderOut:
+    """Admin/Staff transition of order lifecycle status with stock/invoice sync."""
+    order = order_repo.get_order_by_code(db, order_code)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
+        )
+
+    prev_status = order.status
+    target = new_status.strip().upper()
+    if prev_status == target:
+        return OrderOut.model_validate(order)
+
+    if target == "CANCELLED" and prev_status != "CANCELLED":
+        product_ids = [item.product_id for item in order.items]
+        locked_products = order_repo.lock_products_for_update(db, product_ids)
+        for item in order.items:
+            product = locked_products.get(item.product_id)
+            if product is not None:
+                product.stock_quantity += item.quantity
+            if order.order_source == "LIVE" and order.live_session_id is not None:
+                lsp = db.scalar(
+                    select(LiveSessionProduct)
+                    .where(
+                        LiveSessionProduct.live_session_id == order.live_session_id,
+                        LiveSessionProduct.product_id == item.product_id,
+                    )
+                    .with_for_update()
+                )
+                if lsp is not None:
+                    lsp.sold_in_live = max(0, lsp.sold_in_live - item.quantity)
+        order.cancel_reason = cancel_reason or "Cancelled by Staff/Admin"
+
+    if target in ("CONFIRMED", "PROCESSING", "SHIPPING", "DELIVERED"):
+        paid_at = (
+            order.payment.paid_at
+            if order.payment and order.payment.paid_at
+            else datetime.now(timezone.utc)
+        )
+        if order.invoice_hash is None:
+            order.invoice_hash = payment_service.compute_invoice_hash(
+                order.order_code, order.total_amount, paid_at, settings.secret_key
+            )
+        if order.payment is not None and order.payment.status == "PENDING":
+            order.payment.status = "SUCCESS"
+            order.payment.checksum_valid = True
+            order.payment.paid_at = paid_at
+
+    order.status = target
+    db.commit()
     refreshed = order_repo.get_order_by_code(db, order.order_code)
     assert refreshed is not None
     return OrderOut.model_validate(refreshed)

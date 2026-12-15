@@ -29,6 +29,13 @@
                 <span class="bg-rose-600 text-white text-xs rounded-full px-2 py-0.5">{{ cart_count }}</span>
                 {% endif %}
             </a>
+            {% if current_user and current_user.role == 'ADMIN' %}
+                <a href="/admin/dashboard" class="hidden md:inline px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">BI Dashboard</a>
+            {% endif %}
+            {% if current_user and current_user.role in ('ADMIN', 'STAFF') %}
+                <a href="/admin/products" class="hidden xl:inline text-slate-600 hover:text-indigo-600 text-xs">Kho SP</a>
+                <a href="/admin/orders" class="hidden xl:inline text-slate-600 hover:text-indigo-600 text-xs">Đơn hàng</a>
+            {% endif %}
             {% if current_user %}
                 <span class="hidden sm:inline text-slate-500">|</span>
                 <span class="text-slate-800 font-semibold">{{ current_user.full_name }}</span>

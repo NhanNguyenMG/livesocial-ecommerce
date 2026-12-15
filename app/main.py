@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.routers import (
     auth,
     catalog,
+    dashboard,
     livestream,
     marketing,
     orders,
@@ -39,7 +40,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="B2C Social Commerce & Automated Livestream Checkout Platform (ECOM430984 - E1)",
-    version="0.4.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -63,6 +64,7 @@ app.include_router(shipping.router)
 app.include_router(livestream.router)
 app.include_router(marketing.router)
 app.include_router(seo.router)
+app.include_router(dashboard.router)
 app.include_router(pages.router)
 
 

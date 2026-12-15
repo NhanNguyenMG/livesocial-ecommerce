@@ -74,6 +74,13 @@ class ApplyCouponRequest(BaseModel):
     code: str = Field(min_length=2, max_length=40)
 
 
+class OrderStatusUpdateRequest(BaseModel):
+    status: Literal[
+        "PENDING", "CONFIRMED", "PROCESSING", "SHIPPING", "DELIVERED", "CANCELLED"
+    ]
+    cancel_reason: str | None = Field(default=None, max_length=255)
+
+
 class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

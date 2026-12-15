@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_roles
 from app.models import User
 from app.repositories import user_repo
 from app.schemas.order import (
@@ -17,6 +17,7 @@ from app.schemas.order import (
     CouponValidateOut,
     CouponValidateRequest,
     OrderOut,
+    OrderStatusUpdateRequest,
 )
 from app.services import order_service
 
@@ -106,6 +107,16 @@ def checkout_order(
     )
 
 
+@router.get("/api/admin/orders", response_model=list[OrderOut])
+def admin_list_orders(
+    status_filter: str | None = None,
+    _: User = Depends(require_roles("ADMIN", "STAFF")),
+    db: Session = Depends(get_db),
+) -> list[OrderOut]:
+    orders = order_service.list_admin_orders(db, status_filter=status_filter)
+    return [OrderOut.model_validate(o) for o in orders]
+
+
 @router.get("/api/orders/{order_code}", response_model=OrderOut)
 def get_order(
     order_code: str,
@@ -141,4 +152,16 @@ def cancel_order(
         order_code,
         payload.reason,
         client_ip=_extract_client_ip(request),
+    )
+
+
+@router.patch("/api/orders/{order_code}/status", response_model=OrderOut)
+def update_order_status(
+    order_code: str,
+    payload: OrderStatusUpdateRequest,
+    _: User = Depends(require_roles("ADMIN", "STAFF")),
+    db: Session = Depends(get_db),
+) -> OrderOut:
+    return order_service.update_order_status(
+        db, order_code, payload.status, payload.cancel_reason
     )

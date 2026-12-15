@@ -405,3 +405,84 @@ def host_live_console_page(
             "orders": orders,
         },
     )
+
+
+@router.get("/admin/dashboard", response_class=HTMLResponse)
+def admin_dashboard_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    if current_user.role != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin role required",
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/dashboard.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+        },
+    )
+
+
+@router.get("/admin/products", response_class=HTMLResponse)
+def admin_products_page(
+    request: Request,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    if current_user.role not in ("ADMIN", "STAFF"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin or Staff role required",
+        )
+    products_out = product_service.list_products(
+        db, include_hidden=True, page=1, page_size=100
+    )
+    brands = product_repo.list_brands(db)
+    warranty_policies = product_repo.list_warranty_policies(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/products.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "products": products_out.items,
+            "brands": brands,
+            "warranty_policies": warranty_policies,
+        },
+    )
+
+
+@router.get("/admin/orders", response_class=HTMLResponse)
+def admin_orders_page(
+    request: Request,
+    status_filter: str | None = Query(default=None, alias="status"),
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if current_user is None:
+        return RedirectResponse(url="/dang-nhap", status_code=303)
+    if current_user.role not in ("ADMIN", "STAFF"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin or Staff role required",
+        )
+    orders = order_service.list_admin_orders(db, status_filter=status_filter, limit=100)
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/orders.html",
+        context={
+            "current_user": current_user,
+            "cart_count": _cart_count(db, current_user),
+            "orders": orders,
+            "selected_status": status_filter,
+        },
+    )

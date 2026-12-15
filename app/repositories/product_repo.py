@@ -6,11 +6,17 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Brand, Product, ProductReview
+from app.models import Brand, Product, ProductReview, WarrantyPolicy
 
 
 def list_brands(db: Session) -> list[Brand]:
     return list(db.scalars(select(Brand).order_by(Brand.name.asc())).all())
+
+
+def list_warranty_policies(db: Session) -> list[WarrantyPolicy]:
+    return list(
+        db.scalars(select(WarrantyPolicy).order_by(WarrantyPolicy.duration_months.asc())).all()
+    )
 
 
 def list_products(
