@@ -51,6 +51,11 @@ Trước mọi hành động hoặc phản hồi, agent phải kiểm tra và k�
 ---
 
 ## 3. Quy ước Mã nguồn & Giao tiếp
+- **Kiến trúc Phân tầng Kín (Strict Closed Layered Architecture — No Layer Skipping):** Mọi lời gọi giữa các tầng bắt buộc đi tuần tự một chiều từ trên xuống: `Router -> Service -> Repository -> Model/Database`, không vòng lặp import và không gọi tắt:
+  - `Router` tuyệt đối không import trực tiếp `Repository` hay chạy truy vấn DB (`select()`, `db.scalar()`, `db.execute()`, `db.commit()`); chỉ nhận/validate request, gọi `Service` và trả response.
+  - `Service` xử lý nghiệp vụ và gọi xuống `Repository` (không gọi ngược lên `Router`).
+  - `Repository` phụ trách toàn bộ truy vấn/lưu trữ CSDL (không gọi ngược lên `Service` hay `Router`).
+  - `Models` và `Schemas` giữ độc lập hoàn toàn với tầng nghiệp vụ và transport.
 - **Code:** Mọi comment, log, thông báo hệ thống, tên biến/hàm và tiêu đề cửa sổ trong code viết bằng **tiếng Anh rõ ràng** (trừ nội dung giao diện người dùng hiển thị tiếng Việt của website bán hàng).
 - **Giải thích cho người dùng:** Khi giới thiệu hàm hoặc cấu trúc kỹ thuật mới, giải thích ngắn gọn đủ 4 ý: *(1) Cú pháp, (2) Tham số đầu vào & kiểu dữ liệu, (3) Cơ chế hoạt động & giá trị trả về, (4) Mục đích thực tế trong bài toán*.
 - **Giữ môi trường sạch:** Không tạo file thừa ngoài cấu trúc thư mục đã chốt trong `SPEC.md`; luôn giữ `.env` trong `.gitignore`.

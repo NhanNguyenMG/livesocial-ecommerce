@@ -5,7 +5,7 @@
 - **Giảng viên hướng dẫn:** ThS. Đoàn Minh Trí
 - **Sinh viên phụ trách kỹ thuật (Full-stack):** Nguyễn Hiếu Kỳ Nhân — MSSV: `24110290`
 - **Thương hiệu mẫu (Brand Name):** **TechLive Store** (Điện thoại, Máy tính bảng & Phụ kiện chính hãng)
-- **Phiên bản tài liệu:** `v1.0` — Chốt trước khi khởi tạo mã nguồn Sprint 1
+- **Phiên bản tài liệu:** `v1.1` — Đã cập nhật đồng bộ 100% với mã nguồn hoàn thiện (Sprint 1–5, 78/78 tests pass)
 
 ---
 
@@ -18,7 +18,7 @@
 | **Mô hình TMĐT** | **B2C Social Commerce** (Bán lẻ trực tuyến kết hợp phát sóng trực tiếp Livestream và chốt đơn tự động từ bình luận) |
 | **Ngách sản phẩm** | Điện thoại thông minh (`SMARTPHONE`), Máy tính bảng (`TABLET`), Tai nghe (`EARPHONE`), Củ sạc (`CHARGER`), Cáp sạc (`CABLE`) — quy mô 60–80 sản phẩm |
 | **Đối tượng người dùng** | 1. Khách hàng mua lẻ (`CUSTOMER`)<br>2. Người dẫn phiên Live / Nhân viên bán hàng (`HOST` / `STAFF`)<br>3. Quản trị viên hệ thống & phân tích kinh doanh (`ADMIN`) |
-| **Dịch vụ TMĐT tích hợp (4 dịch vụ)** | 1. **Thời gian thực:** WebSocket cho phòng Livestream, ghim sản phẩm, đồng bộ Flash Voucher và Dashboard.<br>2. **Thanh toán điện tử:** Cổng VNPay Sandbox & VietQR động có kiểm tra chữ ký điện tử (HMAC-SHA512 / Checksum).<br>3. **Chứng từ điện tử & QR:** Xuất hóa đơn điện tử PDF nhúng mã QR xác thực toàn vẹn (SHA-256).<br>4. **Bản đồ & Định vị:** Leaflet.js + OSRM API tính khoảng cách và phí vận chuyển tự động từ kho cửa hàng đến địa chỉ nhận. |
+| **Dịch vụ TMĐT tích hợp (4 dịch vụ)** | 1. **Thời gian thực:** WebSocket cho phòng Livestream, ghim sản phẩm, đồng bộ Flash Voucher và Dashboard.<br>2. **Thanh toán điện tử:** Cổng VNPay Sandbox (HMAC-SHA512) & VietQR động có kiểm tra chữ ký điện tử (HMAC-SHA256).<br>3. **Chứng từ điện tử & QR:** Xuất hóa đơn điện tử PDF nhúng mã QR xác thực toàn vẹn (SHA-256).<br>4. **Bản đồ & Định vị:** Leaflet.js + OSRM API tính khoảng cách và phí vận chuyển tự động từ kho cửa hàng đến địa chỉ nhận. |
 | **Kênh Tiếp thị số & SEO** | Technical SEO & On-page SEO (Slug, Meta/OG tags, `robots.txt`, `sitemap.xml`, JSON-LD `Product`/`Review`/`BreadcrumbList`), Landing Page thông báo lịch Live gắn UTM + Email nhắc lịch tự động, Flash Voucher 5 phút trong phiên Live, Link chia sẻ phòng Live nhận quà (Referral), Hệ thống Event Tracking tự xây dựng. |
 | **Bài toán Trực quan hóa (BI Dashboard)** | 1. Real-time Dual-axis Timeline (CCV + tốc độ bình luận vs doanh thu theo phút).<br>2. Biểu đồ Phễu chuyển đổi (Funnel).<br>3. Tỷ lệ chốt đơn thành công vs hủy đơn sau Live.<br>4. Nguồn Traffic & Doanh thu theo UTM kết hợp Bản đồ đơn hàng theo tỉnh/thành (Geo-map).<br>5. Giám sát An toàn Vận hành (lỗi thanh toán, đăng nhập bất thường, hủy đơn bất thường, spam/click ảo). |
 
@@ -38,7 +38,7 @@
 
 ### 2.1. Tech Stack chốt sử dụng
 - **Ngôn ngữ & Backend:** Python 3.14, **FastAPI**, Uvicorn (ASGI), WebSocket (`async/await`).
-- **ORM & Migration:** SQLAlchemy 2.0 (async với `psycopg` v3), Alembic.
+- **ORM & Migration:** SQLAlchemy 2.0 (đồng bộ với `psycopg` v3: `create_engine`, `SessionLocal`, `Session` cho HTTP endpoints; kết hợp `async/await` cho WebSocket phòng Live và tác vụ nền `reservation_sweeper_loop`), Alembic.
 - **Cơ sở dữ liệu:** **PostgreSQL 17** (hỗ trợ `SELECT ... FOR UPDATE` chống bán âm kho, `JSONB` cho thông số sản phẩm đa hình, hàm cửa sổ SQL cho BI Dashboard).
 - **Frontend & SEO:** Server-Side Rendering (**Jinja2** + HTML5 semantic + **Tailwind CSS** + **Vanilla JS** gọn nhẹ cho WebSocket, đếm ngược Flash Voucher, Event Tracking và ECharts).
 - **Trực quan hóa:** **Apache ECharts 5** (hỗ trợ lọc động, Tooltip đa chiều, Cross-filtering, GeoJSON bản đồ Việt Nam).
@@ -56,10 +56,11 @@ tmdt-e1-livestream/
 ├── app/
 │   ├── main.py                  # Entry point FastAPI, middleware bảo mật, mount static/routers
 │   ├── core/
-│   │   ├── config.py            # Đọc biến môi trường (.env), cấu hình DB, JWT, VNPay, SMTP
-│   │   ├── database.py          # AsyncEngine, AsyncSessionLocal, Base ORM
-│   │   ├── security.py          # Bcrypt hash, JWT HttpOnly cookie, CSRF token, Rate Limiter
-│   │   └── websocket_manager.py # Quản lý kết nối phòng Live (CCV, broadcast chat/pin/voucher)
+│   │   ├── config.py            # Đọc biến môi trường (.env), cấu hình DB, JWT, VNPay, VietQR, SMTP
+│   │   ├── database.py          # SQLAlchemy 2.0 Engine (psycopg v3), SessionLocal, get_db
+│   │   ├── security.py          # Bcrypt hash, JWT HttpOnly cookie, phân quyền RBAC
+│   │   ├── security_hardening.py# CSRF helpers, API Rate Limiter, phát hiện hủy đơn Live bất thường
+│   │   └── websocket_manager.py # Quản lý kết nối phòng Live (CCV theo viewer duy nhất, broadcast chat/pin/voucher)
 │   ├── models/                  # SQLAlchemy ORM models (21 bảng PostgreSQL)
 │   │   ├── user.py              # User, Address
 │   │   ├── product.py           # Brand, WarrantyPolicy, Product, ProductImage, ProductReview
@@ -69,20 +70,22 @@ tmdt-e1-livestream/
 │   │   └── security_log.py      # SecurityAuditLog
 │   ├── schemas/                 # Pydantic v2 DTO (validation input/output)
 │   ├── repositories/            # Tầng truy vấn CSDL (SQLAlchemy queries, Row-locking, BI SQL)
-│   ├── services/                # Tầng nghiệp vụ lõi (OrderService, LiveOrderParser, PaymentService,
-│   │                            # ShippingService, InvoicePdfService, AnalyticsService, EmailService)
+│   ├── services/                # Tầng nghiệp vụ lõi (AuthService, ProductService, OrderService, LiveService,
+│   │                            # LiveOrderParser, PaymentService, InvoicePdfService, ShippingService,
+│   │                            # MarketingService, AnalyticsService, EmailService, ReservationSweeper)
 │   ├── routers/
-│   │   ├── pages.py             # Các route SSR Jinja2 (Trang chủ, Sản phẩm, Live, Checkout, Admin)
-│   │   ├── auth.py              # API Đăng ký, Đăng nhập, Đăng xuất, Hồ sơ
-│   │   ├── catalog.py           # API Sản phẩm, Tìm kiếm, Đánh giá
-│   │   ├── orders.py            # API Giỏ hàng, Checkout, Mã giảm giá, Hóa đơn PDF, Xác thực QR
-│   │   ├── payments.py          # API VNPay Sandbox, VietQR, Callback kiểm tra chữ ký HMAC
-│   │   ├── livestream.py        # API & WebSocket phòng Live, Host control, Flash Voucher
-│   │   ├── marketing.py         # API Event Tracking, Referral redirect, Đăng ký nhắc lịch Live
-│   │   ├── seo.py               # robots.txt, sitemap.xml
-│   │   └── dashboard.py         # API dữ liệu tổng hợp + lọc động cho Admin ECharts BI Dashboard
+│   │   ├── pages.py             # Các route SSR Jinja2 (Trang chủ, Sản phẩm, Live, Checkout, Xác thực QR, Admin)
+│   │   ├── auth.py              # API Đăng ký, Đăng nhập, Đăng xuất, Hồ sơ, Sổ địa chỉ
+│   │   ├── catalog.py           # API Sản phẩm, Tìm kiếm/Lọc JSONB, Đánh giá
+│   │   ├── orders.py            # API Giỏ hàng, Checkout, Mã giảm giá, Áp Flash Voucher, Quản trị đơn hàng
+│   │   ├── payments.py          # API VNPay Sandbox, VietQR HMAC, Callback xác thực & Xuất hóa đơn PDF
+│   │   ├── shipping.py          # API Tính khoảng cách & phí vận chuyển (Leaflet + OSRM/Haversine)
+│   │   ├── livestream.py        # API & WebSocket phòng Live, Host control, Flash Voucher 5 phút
+│   │   ├── marketing.py         # API Event Tracking, Referral redirect (/r/{code}), Đăng ký nhắc lịch Live
+│   │   ├── seo.py               # robots.txt, sitemap.xml động
+│   │   └── dashboard.py         # 7 API dữ liệu tổng hợp, Cross-filtering & Drill-down cho Admin ECharts BI
 │   ├── templates/               # Giao diện Jinja2 (base.html, partials/, shop/, live/, admin/)
-│   └── static/                  # css/, js/ (tracker.js, live.js, dashboard.js), images/, geo/
+│   └── static/                  # js/ (tracker.js, live.js, dashboard.js), images/ (SVG), geo/vietnam_provinces.geojson
 ├── alembic/                     # Quản lý phiên bản schema CSDL
 ├── scripts/
 │   ├── seed_data.py             # Sinh 60–80 sản phẩm, 350+ đơn hàng 6 tháng, 5.000+ event logs
@@ -186,9 +189,11 @@ tmdt-e1-livestream/
    - `is_hidden` BOOLEAN NOT NULL DEFAULT FALSE
    - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
 
-8. **`carts`** & 9. **`cart_items`**
-   - `carts`: `id` BIGSERIAL PK, `user_id` BIGINT UNIQUE NOT NULL FK $\rightarrow$ `users(id)` ON DELETE CASCADE, `updated_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
-   - `cart_items`: `id` BIGSERIAL PK, `cart_id` BIGINT NOT NULL FK $\rightarrow$ `carts(id)` ON DELETE CASCADE, `product_id` BIGINT NOT NULL FK $\rightarrow$ `products(id)`, `quantity` INT NOT NULL CHECK (`quantity` > 0), `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`, `unit_price_override` NUMERIC(12,0) NULL, UNIQUE(`cart_id`, `product_id`)
+8. **`carts`**
+   - `id` BIGSERIAL PK, `user_id` BIGINT UNIQUE NOT NULL FK $\rightarrow$ `users(id)` ON DELETE CASCADE, `updated_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+9. **`cart_items`**
+   - `id` BIGSERIAL PK, `cart_id` BIGINT NOT NULL FK $\rightarrow$ `carts(id)` ON DELETE CASCADE, `product_id` BIGINT NOT NULL FK $\rightarrow$ `products(id)`, `quantity` INT NOT NULL CHECK (`quantity` > 0), `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`, `unit_price_override` NUMERIC(12,0) NULL, UNIQUE(`cart_id`, `product_id`)
 
 10. **`coupons`** *(Hợp nhất Coupon cũ + Flash Voucher & Referral Voucher của E1)*
     - `id` BIGSERIAL PK
@@ -205,42 +210,43 @@ tmdt-e1-livestream/
     - *(E1)* `voucher_type` VARCHAR(20) NOT NULL DEFAULT `'STANDARD'` — `CHECK (voucher_type IN ('STANDARD', 'FLASH_LIVE', 'REFERRAL'))`
     - *(E1)* `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`
 
-11. **`orders`**, **`order_items`**, **`payments`**
-    - **`orders`**:
-      - `id` BIGSERIAL PK, `order_code` VARCHAR(32) UNIQUE NOT NULL
-      - `user_id` BIGINT NOT NULL FK $\rightarrow$ `users(id)`
-      - `shipping_address_id` BIGINT NULL FK $\rightarrow$ `addresses(id)`
-      - `receiver_name` VARCHAR(120) NOT NULL, `receiver_phone` VARCHAR(20) NOT NULL, `shipping_address_text` VARCHAR(400) NOT NULL
-      - *(E1 Geo)* `shipping_province` VARCHAR(100) NOT NULL, `shipping_lat` DOUBLE PRECISION NULL, `shipping_lng` DOUBLE PRECISION NULL
-      - `coupon_id` BIGINT NULL FK $\rightarrow$ `coupons(id)`
-      - `subtotal_amount` NUMERIC(12, 0) NOT NULL, `discount_amount` NUMERIC(12, 0) NOT NULL DEFAULT 0, `shipping_fee` NUMERIC(12, 0) NOT NULL DEFAULT 0, `total_amount` NUMERIC(12, 0) NOT NULL
-      - `status` VARCHAR(20) NOT NULL DEFAULT `'PENDING'` — `CHECK (status IN ('PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED'))`
-      - *(E1)* `order_source` VARCHAR(10) NOT NULL DEFAULT `'WEB'` — `CHECK (order_source IN ('WEB', 'LIVE'))`
-      - *(E1)* `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`
-      - *(E1)* `utm_source` VARCHAR(80) NULL, `utm_campaign` VARCHAR(120) NULL
-      - *(E1)* `referrer_user_id` BIGINT NULL FK $\rightarrow$ `users(id)`
-      - *(E1)* `cancel_reason` VARCHAR(255) NULL
-      - *(E1)* `invoice_hash` VARCHAR(64) UNIQUE NULL *(SHA-256 chữ ký chứng từ PDF)*
-      - *(E1)* `reserved_until` TIMESTAMPTZ NULL *(thời hạn giữ tồn kho 15 phút cho đơn chốt từ Live chưa thanh toán)*
-      - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW(), `updated_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    - **`order_items`**:
-      - `id` BIGSERIAL PK, `order_id` BIGINT NOT NULL FK $\rightarrow$ `orders(id)` ON DELETE CASCADE, `product_id` BIGINT NOT NULL FK $\rightarrow$ `products(id)`
-      - `product_name_snapshot` VARCHAR(220) NOT NULL, `unit_price` NUMERIC(12, 0) NOT NULL, `quantity` INT NOT NULL CHECK (`quantity` > 0), `subtotal` NUMERIC(12, 0) NOT NULL
-    - **`payments`**:
-      - `id` BIGSERIAL PK, `order_id` BIGINT UNIQUE NOT NULL FK $\rightarrow$ `orders(id)` ON DELETE CASCADE
-      - `method` VARCHAR(20) NOT NULL — `CHECK (method IN ('COD', 'BANK_TRANSFER', 'E_WALLET'))`
-      - *(E1)* `gateway` VARCHAR(20) NOT NULL — `CHECK (gateway IN ('VNPAY', 'VIETQR', 'COD'))`
-      - `amount` NUMERIC(12, 0) NOT NULL
-      - *(E1)* `transaction_ref` VARCHAR(80) UNIQUE NULL
-      - *(E1)* `status` VARCHAR(20) NOT NULL DEFAULT `'PENDING'` — `CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED'))`
-      - *(E1)* `checksum_valid` BOOLEAN NOT NULL DEFAULT TRUE
-      - *(E1)* `error_code` VARCHAR(40) NULL
-      - `paid_at` TIMESTAMPTZ NULL
-      - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
+11. **`orders`**
+    - `id` BIGSERIAL PK, `order_code` VARCHAR(32) UNIQUE NOT NULL
+    - `user_id` BIGINT NOT NULL FK $\rightarrow$ `users(id)`
+    - `shipping_address_id` BIGINT NULL FK $\rightarrow$ `addresses(id)`
+    - `receiver_name` VARCHAR(120) NOT NULL, `receiver_phone` VARCHAR(20) NOT NULL, `shipping_address_text` VARCHAR(400) NOT NULL
+    - *(E1 Geo)* `shipping_province` VARCHAR(100) NOT NULL, `shipping_lat` DOUBLE PRECISION NULL, `shipping_lng` DOUBLE PRECISION NULL
+    - `coupon_id` BIGINT NULL FK $\rightarrow$ `coupons(id)`
+    - `subtotal_amount` NUMERIC(12, 0) NOT NULL, `discount_amount` NUMERIC(12, 0) NOT NULL DEFAULT 0, `shipping_fee` NUMERIC(12, 0) NOT NULL DEFAULT 0, `total_amount` NUMERIC(12, 0) NOT NULL
+    - `status` VARCHAR(20) NOT NULL DEFAULT `'PENDING'` — `CHECK (status IN ('PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED'))`
+    - *(E1)* `order_source` VARCHAR(10) NOT NULL DEFAULT `'WEB'` — `CHECK (order_source IN ('WEB', 'LIVE'))`
+    - *(E1)* `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`
+    - *(E1)* `utm_source` VARCHAR(80) NULL, `utm_campaign` VARCHAR(120) NULL
+    - *(E1)* `referrer_user_id` BIGINT NULL FK $\rightarrow$ `users(id)`
+    - *(E1)* `cancel_reason` VARCHAR(255) NULL
+    - *(E1)* `invoice_hash` VARCHAR(64) UNIQUE NULL *(SHA-256 chữ ký chứng từ PDF)*
+    - *(E1)* `reserved_until` TIMESTAMPTZ NULL *(thời hạn giữ tồn kho 15 phút cho đơn chốt từ Live chưa thanh toán)*
+    - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW(), `updated_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+12. **`order_items`**
+    - `id` BIGSERIAL PK, `order_id` BIGINT NOT NULL FK $\rightarrow$ `orders(id)` ON DELETE CASCADE, `product_id` BIGINT NOT NULL FK $\rightarrow$ `products(id)`
+    - `product_name_snapshot` VARCHAR(220) NOT NULL, `unit_price` NUMERIC(12, 0) NOT NULL, `quantity` INT NOT NULL CHECK (`quantity` > 0), `subtotal` NUMERIC(12, 0) NOT NULL
+
+13. **`payments`**
+    - `id` BIGSERIAL PK, `order_id` BIGINT UNIQUE NOT NULL FK $\rightarrow$ `orders(id)` ON DELETE CASCADE
+    - `method` VARCHAR(20) NOT NULL — `CHECK (method IN ('COD', 'BANK_TRANSFER', 'E_WALLET'))`
+    - *(E1)* `gateway` VARCHAR(20) NOT NULL — `CHECK (gateway IN ('VNPAY', 'VIETQR', 'COD'))`
+    - `amount` NUMERIC(12, 0) NOT NULL
+    - *(E1)* `transaction_ref` VARCHAR(80) UNIQUE NULL
+    - *(E1)* `status` VARCHAR(20) NOT NULL DEFAULT `'PENDING'` — `CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED'))`
+    - *(E1)* `checksum_valid` BOOLEAN NOT NULL DEFAULT TRUE
+    - *(E1)* `error_code` VARCHAR(40) NULL
+    - `paid_at` TIMESTAMPTZ NULL
+    - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
 
 #### Nhóm B — Cụm Livestream (4 bảng mới)
 
-12. **`live_sessions`**
+14. **`live_sessions`**
     - `id` BIGSERIAL PK, `host_id` BIGINT NOT NULL FK $\rightarrow$ `users(id)`
     - `title` VARCHAR(220) NOT NULL, `slug` VARCHAR(240) UNIQUE NOT NULL, `description` TEXT
     - `video_url` VARCHAR(500) NOT NULL *(HLS `.m3u8` hoặc MP4 phát đồng bộ theo `started_at`)*
@@ -249,7 +255,7 @@ tmdt-e1-livestream/
     - `scheduled_at` TIMESTAMPTZ NOT NULL, `started_at` TIMESTAMPTZ NULL, `ended_at` TIMESTAMPTZ NULL
     - `pinned_product_id` BIGINT NULL FK $\rightarrow$ `products(id)`
 
-13. **`live_session_products`**
+15. **`live_session_products`**
     - `id` BIGSERIAL PK
     - `live_session_id` BIGINT NOT NULL FK $\rightarrow$ `live_sessions(id)` ON DELETE CASCADE
     - `product_id` BIGINT NOT NULL FK $\rightarrow$ `products(id)`
@@ -259,7 +265,7 @@ tmdt-e1-livestream/
     - `sort_order` INT NOT NULL DEFAULT 0
     - UNIQUE(`live_session_id`, `product_id`)
 
-14. **`live_comments`**
+16. **`live_comments`**
     - `id` BIGSERIAL PK
     - `live_session_id` BIGINT NOT NULL FK $\rightarrow$ `live_sessions(id)` ON DELETE CASCADE
     - `user_id` BIGINT NOT NULL FK $\rightarrow$ `users(id)`
@@ -270,7 +276,7 @@ tmdt-e1-livestream/
     - `is_flagged_spam` BOOLEAN NOT NULL DEFAULT FALSE
     - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
 
-15. **`live_metrics_per_minute`**
+17. **`live_metrics_per_minute`**
     - `id` BIGSERIAL PK
     - `live_session_id` BIGINT NOT NULL FK $\rightarrow$ `live_sessions(id)` ON DELETE CASCADE
     - `recorded_minute` TIMESTAMPTZ NOT NULL *(làm tròn theo phút)*
@@ -282,7 +288,7 @@ tmdt-e1-livestream/
 
 #### Nhóm C — Cụm Tiếp thị số & Đo lường hành vi (3 bảng mới)
 
-16. **`live_reminders`**
+18. **`live_reminders`**
     - `id` BIGSERIAL PK
     - `live_session_id` BIGINT NOT NULL FK $\rightarrow$ `live_sessions(id)` ON DELETE CASCADE
     - `email` VARCHAR(150) NOT NULL
@@ -292,7 +298,7 @@ tmdt-e1-livestream/
     - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
     - UNIQUE(`live_session_id`, `email`)
 
-17. **`referral_clicks`**
+19. **`referral_clicks`**
     - `id` BIGSERIAL PK
     - `referrer_user_id` BIGINT NOT NULL FK $\rightarrow$ `users(id)`
     - `live_session_id` BIGINT NULL FK $\rightarrow$ `live_sessions(id)`
@@ -303,7 +309,7 @@ tmdt-e1-livestream/
     - `converted_order_id` BIGINT NULL FK $\rightarrow$ `orders(id)`
     - `created_at` TIMESTAMPTZ NOT NULL DEFAULT NOW()
 
-18. **`event_logs`**
+20. **`event_logs`**
     - `id` BIGSERIAL PK
     - `session_id` VARCHAR(64) NOT NULL *(cookie ẩn danh để nối hành trình trước & sau đăng nhập)*
     - `user_id` BIGINT NULL FK $\rightarrow$ `users(id)`
@@ -316,7 +322,7 @@ tmdt-e1-livestream/
 
 #### Nhóm D — Cụm Giám sát An toàn & Bảo mật (1 bảng mới)
 
-19. **`security_audit_logs`**
+21. **`security_audit_logs`**
     - `id` BIGSERIAL PK
     - `user_id` BIGINT NULL FK $\rightarrow$ `users(id)`
     - `ip_address` VARCHAR(45) NOT NULL
@@ -347,19 +353,22 @@ tmdt-e1-livestream/
 | `GET /admin/products`, `/admin/orders` | Quản trị kho sản phẩm & cập nhật trạng thái đơn hàng | Staff / Admin |
 
 ### 4.2. Các nhóm REST API chính
-- **Auth (`/api/auth`):** `POST /register`, `POST /login`, `POST /logout`, `GET /me`, `POST /addresses`.
-- **Catalog (`/api/products`):** `GET /`, `GET /{id}`, `POST /` (Admin), `PUT /{id}` (Admin), `POST /{id}/reviews`.
-- **Cart & Order (`/api/cart`, `/api/orders`):** `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `POST /api/shipping/estimate` *(Leaflet/OSRM)*, `POST /api/coupons/validate`, `POST /api/orders/checkout`, `POST /api/orders/{code}/cancel`, `GET /api/orders/{code}/invoice.pdf`.
-- **Payment (`/api/payments`):** `POST /vnpay/create-url`, `GET /vnpay/return`, `POST /vietqr/create`, `POST /vietqr/confirm-sandbox` *(kiểm tra HMAC-SHA256)*.
-- **Livestream (`/api/live`):** `POST /{id}/start`, `POST /{id}/end`, `POST /{id}/pin-product`, `POST /{id}/flash-voucher` *(tạo mã giảm giá hiệu lực đúng 5 phút và broadcast)*, `POST /{id}/reminders` *(đăng ký nhận email nhắc Live)*.
-- **Marketing & Tracking (`/api/marketing`):** `POST /events` *(ghi `event_logs`)*, `GET /r/{referral_code}` *(kiểm tra chống click ảo, ghi `referral_clicks`, gắn cookie giới thiệu và redirect vào phòng Live)*.
-- **BI Dashboard (`/api/dashboard`):**
-  - `GET /overview` *(KPIs + bộ lọc `date_from`, `date_to`, `category`, `utm_source`, `order_source`)*
+- **Auth (`/api/auth`):** `POST /register`, `POST /login`, `POST /logout`, `GET /me`, `GET /addresses`, `POST /addresses`, `DELETE /addresses/{id}`.
+- **Catalog (`/api/products`):** `GET /`, `GET /{id}`, `POST /` (Admin/Staff), `PUT /{id}` (Admin/Staff), `POST /{id}/reviews`.
+- **Cart & Order (`/api/cart`, `/api/orders`, `/api/admin/orders`):** `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items/{id}`, `POST /api/coupons/validate`, `POST /api/orders/checkout`, `GET /api/orders/{code}`, `POST /api/orders/{code}/apply-coupon` *(áp Flash Voucher 5 phút / Referral Voucher lên đơn `PENDING`)*, `POST /api/orders/{code}/cancel`, `GET /api/admin/orders` (Admin/Staff), `PATCH /api/orders/{code}/status` (Admin/Staff).
+- **Shipping (`/api/shipping`):** `POST /estimate` *(tính khoảng cách & phí ship bằng OSRM, tự dự phòng Haversine × 1.25)*.
+- **Payment & Invoice (`/api/payments`, `/api/orders` trong `payments.py`):** `POST /api/payments/vnpay/create-url`, `GET /api/payments/vnpay/return` *(kiểm tra HMAC-SHA512)*, `POST /api/payments/vietqr/create`, `POST /api/payments/vietqr/confirm-sandbox` *(kiểm tra HMAC-SHA256)*, `GET /api/orders/{code}/invoice.pdf` *(xuất PDF A4 nhúng QR xác thực)*.
+- **Livestream (`/api/live`):** `GET /`, `GET /{id}`, `GET /{id}/orders` (Host/Admin/Staff), `POST /{id}/start` *(kèm gửi Email nhắc lịch)*, `POST /{id}/end`, `POST /{id}/pin-product`, `POST /{id}/flash-voucher` *(tạo mã giảm giá hiệu lực đúng 5 phút và broadcast)*, `POST /{id}/reminders` *(đăng ký nhận email nhắc Live)*.
+- **Marketing & Tracking (`/api/marketing`, `/r`):** `POST /api/marketing/events` *(ghi `event_logs`)*, `GET /api/marketing/referral/me` *(xem link chia sẻ, tiến độ 3 click hợp lệ và mã thưởng `REF100K-*`)*, `GET /r/{referral_code}` & `GET /api/marketing/r/{referral_code}` *(kiểm tra chống click ảo, ghi `referral_clicks`, gắn cookie giới thiệu và redirect vào phòng Live)*.
+- **Technical SEO:** `GET /robots.txt`, `GET /sitemap.xml`.
+- **BI Dashboard (`/api/dashboard` — chỉ `ADMIN`):**
+  - `GET /overview` *(KPIs + bộ lọc `date_from`, `date_to`, `category`, `utm_source`, `order_source`, `province`)*
   - `GET /live-timeline?session_id=...` *(Dual-axis CCV + comment vs revenue từng phút)*
-  - `GET /funnel` *(Phễu chuyển đổi hỗ trợ Cross-filtering)*
+  - `GET /funnel` *(Phễu chuyển đổi 4 bước hỗ trợ Cross-filtering)*
   - `GET /live-conversion` *(Chốt đơn thành công vs Hủy đơn sau Live)*
   - `GET /traffic-geo` *(Doanh thu theo UTM + đơn hàng theo 63 tỉnh/thành)*
   - `GET /security-monitor` *(Lỗi thanh toán, đăng nhập bất thường theo IP, hủy đơn bất thường, spam/click ảo)*
+  - `GET /drilldown` *(Bảng chi tiết đơn hàng theo bộ lọc toàn cục & Cross-filter)*
 
 ### 4.3. Giao thức WebSocket Phòng Livestream (`WS /ws/live/{session_id}`)
 - **Client $\rightarrow$ Server:**
@@ -373,7 +382,7 @@ tmdt-e1-livestream/
   - `flash_voucher`: `{ "type": "flash_voucher", "code": "LIVE5P-8F2A", "discount_value": 15, "discount_type": "PERCENT", "expires_at": "2026-12-06T19:05:00Z" }`
   - `stock_updated`: `{ "type": "stock_updated", "product_id": 1, "stock_quantity": 11 }`
 - **Server $\rightarrow$ Riêng Client vừa chốt đơn (Unicast):**
-  - `order_draft_created`: `{ "type": "order_draft_created", "order_code": "ORD-20261206-0102", "amount": 18990000, "reserved_until": "...", "vietqr_url": "...", "checkout_url": "/thanh-toan?order=ORD-20261206-0102" }`
+  - `order_draft_created`: `{ "type": "order_draft_created", "order_code": "ORD-20261206-0102", "amount": 18990000, "reserved_until": "...", "vietqr_url": "...", "checkout_url": "/don-hang/ORD-20261206-0102" }` *(route `/thanh-toan?order=...` cũng tự động redirect về `/don-hang/{order_code}`)*
   - `order_error`: `{ "type": "order_error", "message": "Sản phẩm DT01 đã hết hàng hoặc vượt hạn mức Live." }`
 
 ---
@@ -405,7 +414,10 @@ tmdt-e1-livestream/
   - Miễn phí vận chuyển (**0đ**) cho đơn hàng từ **5.000.000đ** trở lên.
 
 ### 5.3. Quy trình Xác thực Toàn vẹn Thanh toán (HMAC) & Chứng từ Hóa đơn PDF + QR
-- **VNPay Sandbox / VietQR Callback:** Sắp xếp tham số theo thứ tự từ điển, tính chuỗi băm `HMAC-SHA512` bằng `SECRET_KEY` và so sánh hằng thời gian (`hmac.compare_digest`). Nếu chữ ký sai $\rightarrow$ từ chối xác nhận đơn, cập nhật `payments.checksum_valid = FALSE`, `status = 'FAILED'`, và ghi cảnh báo mức `CRITICAL` vào `security_audit_logs(PAYMENT_CHECKSUM_FAIL)`.
+- **VNPay Sandbox (`HMAC-SHA512`) & VietQR Sandbox Callback (`HMAC-SHA256`):**
+  - Với **VNPay Sandbox**: sắp xếp tham số theo thứ tự từ điển, tính chuỗi băm `HMAC-SHA512` bằng `VNPAY_HASH_SECRET`.
+  - Với **VietQR Sandbox Callback**: tính chữ ký `HMAC-SHA256` trên chuỗi `order_code|amount|transaction_ref` bằng `SECRET_KEY`.
+  - Cả hai đều so sánh hằng thời gian (`hmac.compare_digest`). Nếu chữ ký hoặc số tiền bị giả mạo $\rightarrow$ từ chối xác nhận đơn (HTTP `400`), cập nhật `payments.checksum_valid = FALSE`, `status = 'FAILED'`, và ghi cảnh báo mức `CRITICAL` vào `security_audit_logs(PAYMENT_CHECKSUM_FAIL)`.
 - **Hóa đơn điện tử PDF + QR:** Khi đơn đạt `CONFIRMED`, hệ thống sinh `invoice_hash = SHA256(order_code | total_amount | paid_at | SECRET_KEY)`. File PDF xuất bằng ReportLab chứa thông tin người mua, bảng sản phẩm, chính sách bảo hành và mã QR trỏ đến `/xac-thuc-hoa-don/{order_code}?hash={invoice_hash}` để bất kỳ ai quét QR cũng đối chiếu được chứng từ gốc từ CSDL.
 
 ---
@@ -436,7 +448,7 @@ tmdt-e1-livestream/
   1. **Real-time Dual-axis Timeline (Đường + Cột):** Trục trái = Lượng người xem đồng thời (CCV) & Tốc độ bình luận/phút; Trục phải = Đỉnh doanh thu theo từng phút phiên Live (cập nhật trực tiếp qua WebSocket khi phiên đang chạy).
   2. **Biểu đồ Phễu chuyển đổi (Funnel Chart):** `Vào Web / Vào Live` $\rightarrow$ `Xem SP / Comment chốt` $\rightarrow$ `Vào Checkout` $\rightarrow$ `Thanh toán thành công`.
   3. **Biểu đồ So sánh hiệu quả chốt đơn Live (Stacked Bar / Donut + Trend):** Tỷ lệ chốt đơn thành công vs hủy đơn sau Live kèm phân bổ lý do hủy.
-  4. **Hiệu quả kênh UTM (Grouped Bar) kết hợp Bản đồ đơn hàng Việt Nam (Choropleth Geo-map):** Phân bổ doanh thu & đơn hàng theo 63 tỉnh/thành phố và nguồn UTM.
+  4. **Hiệu quả kênh UTM (Grouped Bar) kết hợp Bản đồ đơn hàng Việt Nam (Choropleth Geo-map):** Phân bổ doanh thu & đơn hàng theo 63 tỉnh/thành phố (dùng `app/static/geo/vietnam_provinces.geojson` dạng tile-cartogram hình chữ S chạy 100% offline, hỗ trợ click Cross-filtering) và nguồn UTM.
   5. **Khu vực Giám sát An toàn Vận hành:** Thẻ cảnh báo + biểu đồ xu hướng tỷ lệ lỗi thanh toán / sai checksum, đăng nhập bất thường theo IP, hủy đơn bất thường và spam comment / click Referral ảo.
 
 ---
