@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.core.security import decode_access_token, require_roles
 from app.core.websocket_manager import comment_rate_limiter, live_room_manager
 from app.models import User
-from app.repositories import livestream_repo
+from app.repositories import livestream_repo, user_repo
 from app.schemas.livestream import (
     FlashVoucherCreateRequest,
     FlashVoucherOut,
@@ -217,6 +217,12 @@ async def live_room_websocket(
 
             utm_source = websocket.cookies.get("utm_source")
             utm_campaign = websocket.cookies.get("utm_campaign")
+            raw_ref = websocket.cookies.get("referrer_user_id")
+            ref_user_id: int | None = None
+            if raw_ref and raw_ref.isdigit():
+                candidate_ref = int(raw_ref)
+                if candidate_ref != user.id and user_repo.get_user_by_id(db, candidate_ref):
+                    ref_user_id = candidate_ref
             current_ccv = live_room_manager.get_ccv(session_id)
 
             result = live_order_parser.process_live_comment_and_order(
@@ -228,6 +234,7 @@ async def live_room_websocket(
                 ccv_count=current_ccv,
                 utm_source=utm_source,
                 utm_campaign=utm_campaign,
+                referrer_user_id=ref_user_id,
             )
 
             await live_room_manager.broadcast(

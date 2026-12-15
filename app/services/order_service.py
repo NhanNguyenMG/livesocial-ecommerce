@@ -200,7 +200,11 @@ def _generate_order_code() -> str:
 
 
 def checkout_web_order(
-    db: Session, user: User, payload: CheckoutRequest
+    db: Session,
+    user: User,
+    payload: CheckoutRequest,
+    *,
+    referrer_user_id: int | None = None,
 ) -> OrderOut:
     cart = order_repo.get_or_create_cart(db, user.id)
     if not cart.items:
@@ -292,6 +296,7 @@ def checkout_web_order(
             order_source="WEB",
             utm_source=payload.utm_source,
             utm_campaign=payload.utm_campaign,
+            referrer_user_id=referrer_user_id,
             items=order_items,
         )
         db.add(order)

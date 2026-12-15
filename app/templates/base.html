@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}TechLive Store — Điện thoại & Phụ kiện Chính hãng{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}Hệ thống TMĐT bán điện thoại, máy tính bảng và phụ kiện chính hãng tích hợp Livestream chốt đơn tự động.{% endblock %}">
+    {% if canonical_url %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% endif %}
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="TechLive Store">
+    <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ self.meta_description() }}{% endblock %}">
+    {% if og_image %}
+    <meta property="og:image" content="{{ og_image }}">
+    {% endif %}
     <script src="https://cdn.tailwindcss.com"></script>
     {% block head_extra %}{% endblock %}
 </head>
@@ -14,6 +25,7 @@
         {% block content %}{% endblock %}
     </main>
     {% include "partials/footer.html" %}
+    <script src="/static/js/tracker.js" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

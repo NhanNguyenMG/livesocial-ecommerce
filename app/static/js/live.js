@@ -196,7 +196,47 @@
         const trimmed = (text || "").trim();
         if (!trimmed || ws.readyState !== WebSocket.OPEN) return;
         ws.send(JSON.stringify({ type: "chat_comment", content: trimmed }));
+        if (/^#MUA\s+/i.test(trimmed) && window.techliveTrack) {
+            window.techliveTrack("comment_order", String(sessionId));
+        }
     }
+
+    async function loadReferralStatus() {
+        const urlInput = document.getElementById("referral-share-url");
+        const progressEl = document.getElementById("referral-progress");
+        const copyBtn = document.getElementById("btn-copy-referral");
+        const fbEl = document.getElementById("referral-feedback");
+        if (!urlInput || !progressEl) return;
+
+        try {
+            const res = await fetch(`/api/marketing/referral/me?session_id=${encodeURIComponent(sessionId)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            urlInput.value = data.share_url;
+            progressEl.textContent = `${data.valid_clicks}/${data.target_clicks} click hợp lệ`;
+            if (data.reward_coupon_code && fbEl) {
+                fbEl.classList.remove("hidden");
+                fbEl.textContent = `Đã mở khóa Voucher 100.000₫: ${data.reward_coupon_code}`;
+            }
+            if (copyBtn) {
+                copyBtn.addEventListener("click", async () => {
+                    try {
+                        await navigator.clipboard.writeText(urlInput.value);
+                    } catch (_) {
+                        urlInput.select();
+                    }
+                    if (window.techliveTrack) {
+                        window.techliveTrack("share_live", String(sessionId));
+                    }
+                    if (fbEl) {
+                        fbEl.classList.remove("hidden");
+                        fbEl.textContent = `Đã sao chép link chia sẻ: ${urlInput.value}`;
+                    }
+                });
+            }
+        } catch (_) {}
+    }
+    void loadReferralStatus();
 
     if (chatForm && chatInput) {
         chatForm.addEventListener("submit", (e) => {
