@@ -1,4 +1,4 @@
-"""Server-Side Rendered storefront pages using Jinja2 templates."""
+"""Server-Side Rendered storefront, livestream, invoice verification, and admin pages."""
 
 from decimal import Decimal
 
@@ -8,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_optional_user
 from app.models import LiveSession, User
@@ -59,6 +60,7 @@ def home_page(
             "cart_count": _cart_count(db, current_user),
             "featured_products": featured.items,
             "upcoming_session": upcoming,
+            "canonical_url": f"{settings.base_url.rstrip('/')}/",
         },
     )
 
@@ -107,6 +109,7 @@ def product_list_page(
             "products": result.items,
             "total": result.total,
             "brands": brands,
+            "canonical_url": f"{settings.base_url.rstrip('/')}/san-pham",
             "filters": {
                 "q": q,
                 "category": category,
@@ -130,6 +133,80 @@ def product_detail_page(
     db: Session = Depends(get_db),
 ):
     product = product_service.get_product_by_slug(db, slug)
+    base_url = settings.base_url.rstrip("/")
+    canonical_url = f"{base_url}/san-pham/{product.slug}"
+    image_abs = (
+        f"{base_url}{product.primary_image_url}"
+        if product.primary_image_url and product.primary_image_url.startswith("/")
+        else product.primary_image_url
+    )
+
+    product_schema: dict = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": product.name,
+        "sku": product.sku,
+        "description": product.description or product.name,
+        "brand": {"@type": "Brand", "name": product.brand.name},
+        "offers": {
+            "@type": "Offer",
+            "url": canonical_url,
+            "priceCurrency": "VND",
+            "price": int(product.price),
+            "availability": (
+                "https://schema.org/InStock"
+                if product.stock_quantity > 0
+                else "https://schema.org/OutOfStock"
+            ),
+        },
+    }
+    if image_abs:
+        product_schema["image"] = [image_abs]
+    if product.review_count > 0:
+        product_schema["aggregateRating"] = {
+            "@type": "AggregateRating",
+            "ratingValue": product.average_rating,
+            "reviewCount": product.review_count,
+        }
+        product_schema["review"] = [
+            {
+                "@type": "Review",
+                "author": {"@type": "Person", "name": r.reviewer_name},
+                "reviewRating": {
+                    "@type": "Rating",
+                    "ratingValue": r.rating,
+                    "bestRating": 5,
+                },
+                "reviewBody": r.content,
+            }
+            for r in product.reviews[:5]
+        ]
+
+    breadcrumb_schema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Trang chủ",
+                "item": f"{base_url}/",
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": product.category,
+                "item": f"{base_url}/san-pham?category={product.category}",
+            },
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": product.name,
+                "item": canonical_url,
+            },
+        ],
+    }
+
     return templates.TemplateResponse(
         request=request,
         name="shop/product_detail.html",
@@ -137,6 +214,10 @@ def product_detail_page(
             "current_user": current_user,
             "cart_count": _cart_count(db, current_user),
             "product": product,
+            "canonical_url": canonical_url,
+            "og_image": image_abs,
+            "product_schema": product_schema,
+            "breadcrumb_schema": breadcrumb_schema,
         },
     )
 
@@ -273,6 +354,7 @@ def live_schedule_page(
             "current_user": current_user,
             "cart_count": _cart_count(db, current_user),
             "sessions": sessions,
+            "canonical_url": f"{settings.base_url.rstrip('/')}/live",
         },
     )
 
@@ -292,6 +374,7 @@ def live_room_page(
             "current_user": current_user,
             "cart_count": _cart_count(db, current_user),
             "session": session,
+            "canonical_url": f"{settings.base_url.rstrip('/')}/live/{session.slug}",
         },
     )
 

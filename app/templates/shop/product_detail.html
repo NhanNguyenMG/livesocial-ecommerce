@@ -1,7 +1,17 @@
 {% extends "base.html" %}
 {% block title %}{{ product.meta_title or product.name }} — TechLive Store{% endblock %}
 {% block meta_description %}{{ product.meta_description or product.description or product.name }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block head_extra %}
+{% if product_schema is defined %}
+<script type="application/ld+json">{{ product_schema | tojson }}</script>
+{% endif %}
+{% if breadcrumb_schema is defined %}
+<script type="application/ld+json">{{ breadcrumb_schema | tojson }}</script>
+{% endif %}
+{% endblock %}
 {% block content %}
+<div data-track-product-id="{{ product.id }}">
 <nav class="text-xs text-slate-500 mb-4">
     <a href="/" class="hover:text-indigo-600">Trang chủ</a> /
     <a href="/san-pham?category={{ product.category }}" class="hover:text-indigo-600">{{ product.category }}</a> /
@@ -114,6 +124,7 @@
         </div>
     </section>
 </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -137,6 +148,9 @@ if (addBtn) {
         if (res.ok) {
             feedback.className = "text-sm text-emerald-600 font-medium";
             feedback.textContent = "Đã thêm sản phẩm vào giỏ hàng.";
+            if (window.techliveTrack) {
+                window.techliveTrack("add_to_cart", String(productId));
+            }
         } else {
             const err = await res.json();
             feedback.className = "text-sm text-rose-600 font-medium";

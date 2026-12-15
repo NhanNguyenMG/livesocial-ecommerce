@@ -3,8 +3,8 @@
 {% block content %}
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Phòng Livestream & Lịch Phát sóng</h1>
-        <p class="text-sm text-slate-600 mt-1">Tham gia phiên Live, xem sản phẩm ghim và gõ cú pháp <code>#MUA &lt;mã&gt; &lt;SL&gt;</code> để chốt đơn tức thì.</p>
+        <h1 class="text-2xl font-bold text-slate-900">Phòng Livestream &amp; Lịch Phát sóng</h1>
+        <p class="text-sm text-slate-600 mt-1">Đăng ký nhận Email nhắc lịch phát sóng hoặc tham gia phòng Live và gõ <code>#MUA &lt;mã&gt; &lt;SL&gt;</code> để chốt đơn tức thì.</p>
     </div>
 </div>
 
@@ -26,6 +26,24 @@
             <h2 class="font-bold text-lg text-slate-900">{{ s.title }}</h2>
             <p class="text-sm text-slate-600 line-clamp-2">{{ s.description or '' }}</p>
             <p class="text-xs text-slate-500">Lịch phát: {{ s.scheduled_at.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+
+            {% if s.status in ('SCHEDULED', 'LIVE') %}
+            <form class="reminder-form pt-2 space-y-2" data-session-id="{{ s.id }}">
+                <div class="flex gap-1.5">
+                    <input
+                        type="email"
+                        required
+                        value="{{ current_user.email if current_user else '' }}"
+                        placeholder="Email nhận thông báo..."
+                        class="reminder-email flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                    <button type="submit" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                        Nhắc lịch
+                    </button>
+                </div>
+                <p class="reminder-msg text-xs hidden"></p>
+            </form>
+            {% endif %}
         </div>
         <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
             <a href="/live/{{ s.slug }}" class="flex-1 text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 rounded-lg">
@@ -57,5 +75,42 @@ async function refreshLiveCcv() {
 }
 window.addEventListener("pageshow", () => setTimeout(refreshLiveCcv, 150));
 setInterval(refreshLiveCcv, 5000);
+
+function getUtmValue(name) {
+    const fromQuery = new URLSearchParams(window.location.search).get(name);
+    if (fromQuery) return fromQuery;
+    const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+document.querySelectorAll(".reminder-form").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const sessionId = Number(form.dataset.sessionId);
+        const emailInput = form.querySelector(".reminder-email");
+        const msgEl = form.querySelector(".reminder-msg");
+        const email = emailInput.value.trim();
+        if (!email) return;
+
+        const res = await fetch(`/api/live/${sessionId}/reminders`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email,
+                utm_source: getUtmValue("utm_source"),
+                utm_campaign: getUtmValue("utm_campaign")
+            })
+        });
+        msgEl.classList.remove("hidden");
+        if (res.ok) {
+            msgEl.className = "reminder-msg text-xs text-emerald-700 font-medium";
+            msgEl.textContent = "Đã đăng ký nhận Email nhắc lịch khi Live bắt đầu!";
+        } else {
+            const d = await res.json();
+            msgEl.className = "reminder-msg text-xs text-rose-600";
+            msgEl.textContent = d.detail || "Không thể đăng ký nhắc lịch.";
+        }
+    });
+});
 </script>
 {% endblock %}

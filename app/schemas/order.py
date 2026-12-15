@@ -116,6 +116,9 @@ class OrderOut(BaseModel):
     total_amount: Decimal
     status: str
     order_source: str
+    utm_source: str | None = None
+    utm_campaign: str | None = None
+    referrer_user_id: int | None = None
     cancel_reason: str | None = None
     invoice_hash: str | None = None
     reserved_until: datetime | None = None
