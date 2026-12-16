@@ -5,7 +5,6 @@ from decimal import Decimal
 import secrets
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -14,13 +13,12 @@ from app.models import (
     Cart,
     CartItem,
     Coupon,
-    LiveSessionProduct,
     Order,
     OrderItem,
     Payment,
     User,
 )
-from app.repositories import order_repo
+from app.repositories import livestream_repo, order_repo
 from app.schemas.order import (
     CartItemAdd,
     CartItemOut,
@@ -313,7 +311,7 @@ def checkout_web_order(
         )
         db.add(payment)
 
-        db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
+        order_repo.clear_cart_items(db, cart.id)
         db.commit()
     except HTTPException:
         db.rollback()
@@ -419,13 +417,8 @@ def cancel_order(
         if product is not None:
             product.stock_quantity += item.quantity
         if order.order_source == "LIVE" and order.live_session_id is not None:
-            lsp = db.scalar(
-                select(LiveSessionProduct)
-                .where(
-                    LiveSessionProduct.live_session_id == order.live_session_id,
-                    LiveSessionProduct.product_id == item.product_id,
-                )
-                .with_for_update()
+            lsp = livestream_repo.lock_session_product(
+                db, order.live_session_id, item.product_id
             )
             if lsp is not None:
                 lsp.sold_in_live = max(0, lsp.sold_in_live - item.quantity)
@@ -478,13 +471,8 @@ def update_order_status(
             if product is not None:
                 product.stock_quantity += item.quantity
             if order.order_source == "LIVE" and order.live_session_id is not None:
-                lsp = db.scalar(
-                    select(LiveSessionProduct)
-                    .where(
-                        LiveSessionProduct.live_session_id == order.live_session_id,
-                        LiveSessionProduct.product_id == item.product_id,
-                    )
-                    .with_for_update()
+                lsp = livestream_repo.lock_session_product(
+                    db, order.live_session_id, item.product_id
                 )
                 if lsp is not None:
                     lsp.sold_in_live = max(0, lsp.sold_in_live - item.quantity)

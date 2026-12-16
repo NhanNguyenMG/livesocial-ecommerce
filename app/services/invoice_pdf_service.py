@@ -323,3 +323,24 @@ def verify_invoice_certificate(
         "provided_hash": normalized_hash,
         "expected_hash_prefix": expected_prefix,
     }
+
+
+def generate_authorized_invoice_pdf(
+    db: Session,
+    current_user: Any,
+    order_code: str,
+    base_url: str,
+) -> bytes:
+    """Verify order existence & ownership/RBAC before rendering the invoice PDF."""
+    order = order_repo.get_order_by_code(db, order_code)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found",
+        )
+    if order.user_id != current_user.id and current_user.role not in ("ADMIN", "STAFF"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this invoice",
+        )
+    return generate_invoice_pdf_bytes(db, order, base_url)

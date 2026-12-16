@@ -1,6 +1,6 @@
 """Payment gateway callbacks (VNPay Sandbox, VietQR HMAC) and PDF invoice endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -8,7 +8,6 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models import User
-from app.repositories import order_repo
 from app.schemas.payment import (
     PaymentCreateRequest,
     PaymentResultOut,
@@ -89,20 +88,8 @@ def download_invoice_pdf(
     db: Session = Depends(get_db),
 ) -> Response:
     """Render and stream an authentic PDF invoice with verification QR code."""
-    order = order_repo.get_order_by_code(db, order_code)
-    if order is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Order not found",
-        )
-    if order.user_id != current_user.id and current_user.role not in ("ADMIN", "STAFF"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to access this invoice",
-        )
-
-    pdf_bytes = invoice_pdf_service.generate_invoice_pdf_bytes(
-        db, order, settings.base_url
+    pdf_bytes = invoice_pdf_service.generate_authorized_invoice_pdf(
+        db, current_user, order_code, settings.base_url
     )
     return Response(
         content=pdf_bytes,

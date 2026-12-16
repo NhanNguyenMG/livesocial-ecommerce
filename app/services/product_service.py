@@ -204,3 +204,11 @@ def add_review(
         content=review.content,
         created_at=review.created_at,
     )
+
+
+def list_brands(db: Session):
+    return product_repo.list_brands(db)
+
+
+def list_warranty_policies(db: Session):
+    return product_repo.list_warranty_policies(db)

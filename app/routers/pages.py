@@ -5,19 +5,19 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_optional_user
-from app.models import LiveSession, User
-from app.repositories import product_repo, user_repo
+from app.models import User
 from app.services import (
+    auth_service,
     invoice_pdf_service,
     live_service,
     order_service,
     product_service,
+    seo_service,
 )
 
 router = APIRouter(tags=["Storefront SSR"])
@@ -46,12 +46,7 @@ def home_page(
     db: Session = Depends(get_db),
 ):
     featured = product_service.list_products(db, page=1, page_size=8)
-    upcoming = db.scalar(
-        select(LiveSession)
-        .where(LiveSession.status.in_(["LIVE", "SCHEDULED"]))
-        .order_by(LiveSession.scheduled_at.asc())
-        .limit(1)
-    )
+    upcoming = live_service.get_upcoming_session(db)
     return templates.TemplateResponse(
         request=request,
         name="shop/home.html",
@@ -98,7 +93,7 @@ def product_list_page(
         page=page,
         page_size=24,
     )
-    brands = product_repo.list_brands(db)
+    brands = product_service.list_brands(db)
     return templates.TemplateResponse(
         request=request,
         name="shop/products.html",
@@ -133,79 +128,7 @@ def product_detail_page(
     db: Session = Depends(get_db),
 ):
     product = product_service.get_product_by_slug(db, slug)
-    base_url = settings.base_url.rstrip("/")
-    canonical_url = f"{base_url}/san-pham/{product.slug}"
-    image_abs = (
-        f"{base_url}{product.primary_image_url}"
-        if product.primary_image_url and product.primary_image_url.startswith("/")
-        else product.primary_image_url
-    )
-
-    product_schema: dict = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": product.name,
-        "sku": product.sku,
-        "description": product.description or product.name,
-        "brand": {"@type": "Brand", "name": product.brand.name},
-        "offers": {
-            "@type": "Offer",
-            "url": canonical_url,
-            "priceCurrency": "VND",
-            "price": int(product.price),
-            "availability": (
-                "https://schema.org/InStock"
-                if product.stock_quantity > 0
-                else "https://schema.org/OutOfStock"
-            ),
-        },
-    }
-    if image_abs:
-        product_schema["image"] = [image_abs]
-    if product.review_count > 0:
-        product_schema["aggregateRating"] = {
-            "@type": "AggregateRating",
-            "ratingValue": product.average_rating,
-            "reviewCount": product.review_count,
-        }
-        product_schema["review"] = [
-            {
-                "@type": "Review",
-                "author": {"@type": "Person", "name": r.reviewer_name},
-                "reviewRating": {
-                    "@type": "Rating",
-                    "ratingValue": r.rating,
-                    "bestRating": 5,
-                },
-                "reviewBody": r.content,
-            }
-            for r in product.reviews[:5]
-        ]
-
-    breadcrumb_schema = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Trang chủ",
-                "item": f"{base_url}/",
-            },
-            {
-                "@type": "ListItem",
-                "position": 2,
-                "name": product.category,
-                "item": f"{base_url}/san-pham?category={product.category}",
-            },
-            {
-                "@type": "ListItem",
-                "position": 3,
-                "name": product.name,
-                "item": canonical_url,
-            },
-        ],
-    }
+    seo_meta = seo_service.build_product_seo_metadata(product, settings.base_url)
 
     return templates.TemplateResponse(
         request=request,
@@ -214,10 +137,7 @@ def product_detail_page(
             "current_user": current_user,
             "cart_count": _cart_count(db, current_user),
             "product": product,
-            "canonical_url": canonical_url,
-            "og_image": image_abs,
-            "product_schema": product_schema,
-            "breadcrumb_schema": breadcrumb_schema,
+            **seo_meta,
         },
     )
 
@@ -254,7 +174,7 @@ def checkout_page(
     if order:
         return RedirectResponse(url=f"/don-hang/{order}", status_code=303)
     cart = order_service.get_cart(db, current_user)
-    addresses = user_repo.list_user_addresses(db, current_user.id)
+    addresses = auth_service.list_addresses(db, current_user)
     default_address = addresses[0] if addresses else None
     return templates.TemplateResponse(
         request=request,
@@ -446,8 +366,8 @@ def admin_products_page(
     products_out = product_service.list_products(
         db, include_hidden=True, page=1, page_size=100
     )
-    brands = product_repo.list_brands(db)
-    warranty_policies = product_repo.list_warranty_policies(db)
+    brands = product_service.list_brands(db)
+    warranty_policies = product_service.list_warranty_policies(db)
     return templates.TemplateResponse(
         request=request,
         name="admin/products.html",

@@ -129,3 +129,23 @@ def create_address(db: Session, user: User, payload: AddressCreate) -> Address:
     return user_repo.create_user_address(
         db, user_id=user.id, data=payload.model_dump()
     )
+
+
+def get_active_user_by_id(db: Session, user_id: int) -> User | None:
+    """Return an ACTIVE user by ID for session/WebSocket resolution."""
+    user = user_repo.get_user_by_id(db, user_id)
+    if user is None or user.status != "ACTIVE":
+        return None
+    return user
+
+
+def resolve_valid_referrer_id(
+    db: Session, raw_ref: str | None, buyer_id: int
+) -> int | None:
+    """Validate referrer cookie value against existing non-self users."""
+    if not raw_ref or not raw_ref.isdigit():
+        return None
+    ref_id = int(raw_ref)
+    if ref_id == buyer_id:
+        return None
+    return ref_id if user_repo.get_user_by_id(db, ref_id) is not None else None
