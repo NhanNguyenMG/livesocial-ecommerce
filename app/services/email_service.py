@@ -9,11 +9,11 @@ import logging
 from pathlib import Path
 
 import aiosmtplib
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import LiveReminder, LiveSession
+from app.models import LiveSession
+from app.repositories import marketing_repo
 
 logger = logging.getLogger(__name__)
 
@@ -118,14 +118,7 @@ def notify_live_reminders(
     outbox_path: Path = DEFAULT_OUTBOX_LOG,
 ) -> int:
     """Send launch reminders to unnotified subscribers for a live session and mark them sent."""
-    reminders = db.scalars(
-        select(LiveReminder)
-        .where(
-            LiveReminder.live_session_id == live_session.id,
-            LiveReminder.is_notified.is_(False),
-        )
-        .order_by(LiveReminder.id.asc())
-    ).all()
+    reminders = marketing_repo.list_unnotified_reminders(db, live_session.id)
 
     if not reminders:
         return 0

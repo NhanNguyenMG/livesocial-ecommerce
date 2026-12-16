@@ -149,3 +149,12 @@ def create_review(
     db.commit()
     db.refresh(review)
     return review
+
+
+def list_active_product_slugs(db: Session) -> list[str]:
+    stmt = (
+        select(Product.slug)
+        .where(Product.status == "ACTIVE")
+        .order_by(Product.id.asc())
+    )
+    return list(db.scalars(stmt).all())

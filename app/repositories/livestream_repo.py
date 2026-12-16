@@ -22,6 +22,21 @@ def list_live_sessions(db: Session) -> list[LiveSession]:
     return list(db.scalars(stmt).all())
 
 
+def get_upcoming_session(db: Session) -> LiveSession | None:
+    stmt = (
+        select(LiveSession)
+        .where(LiveSession.status.in_(["LIVE", "SCHEDULED"]))
+        .order_by(LiveSession.scheduled_at.asc())
+        .limit(1)
+    )
+    return db.scalar(stmt)
+
+
+def list_session_slugs(db: Session) -> list[str]:
+    stmt = select(LiveSession.slug).order_by(LiveSession.id.asc())
+    return list(db.scalars(stmt).all())
+
+
 def get_session_by_id(db: Session, session_id: int) -> LiveSession | None:
     return db.scalar(select(LiveSession).where(LiveSession.id == session_id))
 

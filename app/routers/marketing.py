@@ -2,13 +2,12 @@
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user, get_optional_user
-from app.models import EventLog, LiveReminder, LiveSession, User
+from app.models import EventLog, LiveReminder, User
 from app.schemas.marketing import (
     EventLogCreate,
     EventLogOut,
@@ -112,14 +111,8 @@ def referral_redirect(
         current_user=current_user,
     )
     referrer: User = result["referrer"]
-
-    target_url = "/live"
-    if session_id is not None:
-        live_session = db.scalar(
-            select(LiveSession).where(LiveSession.id == session_id)
-        )
-        if live_session is not None:
-            target_url = f"/live/{live_session.slug}"
+    target_slug: str | None = result.get("target_live_slug")
+    target_url = f"/live/{target_slug}" if target_slug else "/live"
 
     response = RedirectResponse(url=target_url, status_code=status.HTTP_302_FOUND)
     cookie_values = {

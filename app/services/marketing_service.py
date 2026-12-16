@@ -5,18 +5,17 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
     Coupon,
     EventLog,
     LiveReminder,
-    LiveSession,
     ReferralClick,
     SecurityAuditLog,
     User,
 )
+from app.repositories import livestream_repo, marketing_repo
 from app.schemas.marketing import EventLogCreate, LiveReminderCreate, ReferralStatusOut
 
 REFERRAL_TARGET_CLICKS = 3
@@ -42,7 +41,7 @@ def register_live_reminder(
     user: User | None,
 ) -> LiveReminder:
     """Idempotently register or update an email reminder for a live session."""
-    live_session = db.scalar(select(LiveSession).where(LiveSession.id == session_id))
+    live_session = livestream_repo.get_session_by_id(db, session_id)
     if live_session is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -53,12 +52,7 @@ def register_live_reminder(
     utm_source = _clean_optional(payload.utm_source, 80)
     utm_campaign = _clean_optional(payload.utm_campaign, 120)
 
-    existing = db.scalar(
-        select(LiveReminder).where(
-            LiveReminder.live_session_id == session_id,
-            LiveReminder.email == normalized_email,
-        )
-    )
+    existing = marketing_repo.get_live_reminder(db, session_id, normalized_email)
     if existing is not None:
         if utm_source is not None:
             existing.utm_source = utm_source
@@ -111,7 +105,7 @@ def record_event(
 def _ensure_referral_reward_coupon(db: Session, referrer_id: int) -> str:
     """Ensure the 100k VND referral reward coupon exists once threshold is reached."""
     reward_code = f"REF100K-{referrer_id}"
-    existing_coupon = db.scalar(select(Coupon).where(Coupon.code == reward_code))
+    existing_coupon = marketing_repo.get_coupon_by_code(db, reward_code)
     if existing_coupon is None:
         now = datetime.now(timezone.utc)
         db.add(
@@ -142,7 +136,7 @@ def process_referral_click(
 ) -> dict[str, Any]:
     """Validate a referral click, audit fraud attempts, and award 100k coupon at 3 clicks."""
     normalized_code = referral_code.strip().upper()
-    referrer = db.scalar(select(User).where(User.referral_code == normalized_code))
+    referrer = marketing_repo.get_user_by_referral_code(db, normalized_code)
     if referrer is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -151,11 +145,13 @@ def process_referral_click(
 
     normalized_ip = (visitor_ip or "127.0.0.1").strip()[:45] or "127.0.0.1"
 
-    resolved_session_id: int | None = None
-    if live_session_id is not None:
-        resolved_session_id = db.scalar(
-            select(LiveSession.id).where(LiveSession.id == live_session_id)
-        )
+    resolved_session = (
+        livestream_repo.get_session_by_id(db, live_session_id)
+        if live_session_id is not None
+        else None
+    )
+    resolved_session_id = resolved_session.id if resolved_session is not None else None
+    target_live_slug = resolved_session.slug if resolved_session is not None else None
 
     is_valid = True
     invalid_reason: str | None = None
@@ -167,16 +163,12 @@ def process_referral_click(
         window_start = datetime.now(timezone.utc) - timedelta(
             hours=DUPLICATE_IP_WINDOW_HOURS
         )
-        duplicate_click = db.scalar(
-            select(ReferralClick.id)
-            .where(
-                ReferralClick.referrer_user_id == referrer.id,
-                ReferralClick.visitor_ip == normalized_ip,
-                ReferralClick.created_at >= window_start,
-            )
-            .limit(1)
-        )
-        if duplicate_click is not None:
+        if marketing_repo.has_recent_referral_click(
+            db,
+            referrer_user_id=referrer.id,
+            visitor_ip=normalized_ip,
+            since=window_start,
+        ):
             is_valid = False
             invalid_reason = "DUPLICATE_IP_24H"
 
@@ -209,14 +201,8 @@ def process_referral_click(
 
     reward_coupon_code: str | None = None
     if is_valid:
-        valid_count = (
-            db.scalar(
-                select(func.count(ReferralClick.id)).where(
-                    ReferralClick.referrer_user_id == referrer.id,
-                    ReferralClick.is_valid.is_(True),
-                )
-            )
-            or 0
+        valid_count = marketing_repo.count_referral_clicks(
+            db, referrer_user_id=referrer.id, is_valid=True
         )
         if valid_count >= REFERRAL_TARGET_CLICKS:
             reward_coupon_code = _ensure_referral_reward_coupon(db, referrer.id)
@@ -227,6 +213,7 @@ def process_referral_click(
         "is_valid": is_valid,
         "invalid_reason": invalid_reason,
         "reward_coupon_code": reward_coupon_code,
+        "target_live_slug": target_live_slug,
     }
 
 
@@ -237,27 +224,15 @@ def get_referral_status(
     live_session_id: int | None = None,
 ) -> ReferralStatusOut:
     """Return referral click counters, share URL, and unlocked reward coupon code."""
-    valid_clicks = (
-        db.scalar(
-            select(func.count(ReferralClick.id)).where(
-                ReferralClick.referrer_user_id == user.id,
-                ReferralClick.is_valid.is_(True),
-            )
-        )
-        or 0
+    valid_clicks = marketing_repo.count_referral_clicks(
+        db, referrer_user_id=user.id, is_valid=True
     )
-    invalid_clicks = (
-        db.scalar(
-            select(func.count(ReferralClick.id)).where(
-                ReferralClick.referrer_user_id == user.id,
-                ReferralClick.is_valid.is_(False),
-            )
-        )
-        or 0
+    invalid_clicks = marketing_repo.count_referral_clicks(
+        db, referrer_user_id=user.id, is_valid=False
     )
 
     reward_code = f"REF100K-{user.id}"
-    reward_coupon = db.scalar(select(Coupon).where(Coupon.code == reward_code))
+    reward_coupon = marketing_repo.get_coupon_by_code(db, reward_code)
 
     share_url = f"{base_url.rstrip('/')}/r/{user.referral_code}"
     if live_session_id is not None:

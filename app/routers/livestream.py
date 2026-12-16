@@ -3,7 +3,6 @@
 import asyncio
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -11,7 +10,6 @@ from app.core.database import get_db
 from app.core.security import decode_access_token, require_roles
 from app.core.websocket_manager import comment_rate_limiter, live_room_manager
 from app.models import User
-from app.repositories import livestream_repo, user_repo
 from app.schemas.livestream import (
     FlashVoucherCreateRequest,
     FlashVoucherOut,
@@ -20,7 +18,7 @@ from app.schemas.livestream import (
     LiveSessionSummaryOut,
     PinProductRequest,
 )
-from app.services import email_service, live_order_parser, live_service
+from app.services import auth_service, live_order_parser, live_service
 
 router = APIRouter(tags=["Livestream"])
 
@@ -52,10 +50,9 @@ async def start_live_session(
     _: User = Depends(require_roles("HOST", "ADMIN")),
     db: Session = Depends(get_db),
 ) -> LiveSessionSummaryOut:
-    summary = live_service.start_session(db, session_id)
-    session_orm = livestream_repo.get_session_by_id(db, session_id)
-    if session_orm is not None:
-        email_service.notify_live_reminders(db, session_orm, settings.base_url)
+    summary = live_service.start_session_with_reminders(
+        db, session_id, settings.base_url
+    )
     await live_room_manager.broadcast(
         session_id, {"type": "session_status", "status": summary.status}
     )
@@ -139,10 +136,7 @@ def _resolve_ws_user(websocket: WebSocket, db: Session) -> User | None:
         user_id = int(payload["sub"])
     except (TypeError, ValueError):
         return None
-    user = db.scalar(select(User).where(User.id == user_id))
-    if user is None or user.status != "ACTIVE":
-        return None
-    return user
+    return auth_service.get_active_user_by_id(db, user_id)
 
 
 @router.websocket("/ws/live/{session_id}")
@@ -151,7 +145,7 @@ async def live_room_websocket(
     session_id: int,
     db: Session = Depends(get_db),
 ) -> None:
-    session = livestream_repo.get_session_by_id(db, session_id)
+    session = live_service.get_session_by_id_or_none(db, session_id)
     if session is None:
         await websocket.close(code=1008)
         return
@@ -217,12 +211,9 @@ async def live_room_websocket(
 
             utm_source = websocket.cookies.get("utm_source")
             utm_campaign = websocket.cookies.get("utm_campaign")
-            raw_ref = websocket.cookies.get("referrer_user_id")
-            ref_user_id: int | None = None
-            if raw_ref and raw_ref.isdigit():
-                candidate_ref = int(raw_ref)
-                if candidate_ref != user.id and user_repo.get_user_by_id(db, candidate_ref):
-                    ref_user_id = candidate_ref
+            ref_user_id = auth_service.resolve_valid_referrer_id(
+                db, websocket.cookies.get("referrer_user_id"), user.id
+            )
             current_ccv = live_room_manager.get_ccv(session_id)
 
             result = live_order_parser.process_live_comment_and_order(

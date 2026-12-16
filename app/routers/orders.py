@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user, require_roles
 from app.models import User
-from app.repositories import user_repo
 from app.schemas.order import (
     ApplyCouponRequest,
     CancelOrderRequest,
@@ -19,24 +18,13 @@ from app.schemas.order import (
     OrderOut,
     OrderStatusUpdateRequest,
 )
-from app.services import order_service
+from app.services import auth_service, order_service
 
 router = APIRouter(tags=["Cart & Orders"])
 
 
 def _extract_client_ip(request: Request) -> str:
     return request.client.host if request.client else "127.0.0.1"
-
-
-def _resolve_valid_referrer_id(
-    db: Session, raw_ref: str | None, buyer_id: int
-) -> int | None:
-    if not raw_ref or not raw_ref.isdigit():
-        return None
-    ref_id = int(raw_ref)
-    if ref_id == buyer_id:
-        return None
-    return ref_id if user_repo.get_user_by_id(db, ref_id) is not None else None
 
 
 @router.get("/api/cart", response_model=CartOut)
@@ -99,7 +87,7 @@ def checkout_order(
         payload.utm_source = request.cookies.get("utm_source")
     if not payload.utm_campaign:
         payload.utm_campaign = request.cookies.get("utm_campaign")
-    ref_id = _resolve_valid_referrer_id(
+    ref_id = auth_service.resolve_valid_referrer_id(
         db, request.cookies.get("referrer_user_id"), current_user.id
     )
     return order_service.checkout_web_order(

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.websocket_manager import live_room_manager
 from app.models import Coupon, LiveSession, LiveSessionProduct, Product
 from app.repositories import livestream_repo
+from app.services import email_service
 from app.schemas.livestream import (
     FlashVoucherCreateRequest,
     FlashVoucherOut,
@@ -58,6 +59,14 @@ def _serialize_summary(session: LiveSession) -> LiveSessionSummaryOut:
 
 def list_sessions(db: Session) -> list[LiveSessionSummaryOut]:
     return [_serialize_summary(s) for s in livestream_repo.list_live_sessions(db)]
+
+
+def get_upcoming_session(db: Session) -> LiveSession | None:
+    return livestream_repo.get_upcoming_session(db)
+
+
+def get_session_by_id_or_none(db: Session, session_id: int) -> LiveSession | None:
+    return livestream_repo.get_session_by_id(db, session_id)
 
 
 def _build_detail(db: Session, session: LiveSession) -> LiveSessionDetailOut:
@@ -141,6 +150,17 @@ def start_session(db: Session, session_id: int) -> LiveSessionSummaryOut:
     db.commit()
     db.refresh(session)
     return _serialize_summary(session)
+
+
+def start_session_with_reminders(
+    db: Session, session_id: int, base_url: str
+) -> LiveSessionSummaryOut:
+    """Transition a live session to LIVE and notify registered email reminders."""
+    summary = start_session(db, session_id)
+    session_orm = livestream_repo.get_session_by_id(db, session_id)
+    if session_orm is not None:
+        email_service.notify_live_reminders(db, session_orm, base_url)
+    return summary
 
 
 def end_session(db: Session, session_id: int) -> LiveSessionSummaryOut:

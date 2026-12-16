@@ -4,11 +4,10 @@ import asyncio
 from datetime import datetime, timezone
 import logging
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.models import LiveSessionProduct, Order, Product
+from app.repositories import livestream_repo, order_repo
 
 logger = logging.getLogger(__name__)
 
@@ -20,32 +19,13 @@ def release_expired_live_orders(
 ) -> int:
     """Cancel expired PENDING LIVE orders and restore warehouse stock + live quota."""
     current = now or datetime.now(timezone.utc)
-    stmt = (
-        select(Order)
-        .options(selectinload(Order.items))
-        .where(
-            Order.order_source == "LIVE",
-            Order.status == "PENDING",
-            Order.reserved_until.is_not(None),
-            Order.reserved_until <= current,
-        )
-        .with_for_update(skip_locked=True)
-    )
-    expired_orders = list(db.scalars(stmt).all())
+    expired_orders = order_repo.list_expired_live_orders_for_update(db, current)
     if not expired_orders:
         return 0
 
     for order in expired_orders:
-        product_ids = sorted({item.product_id for item in order.items})
-        locked_products = {
-            p.id: p
-            for p in db.scalars(
-                select(Product)
-                .where(Product.id.in_(product_ids))
-                .order_by(Product.id.asc())
-                .with_for_update()
-            ).all()
-        }
+        product_ids = [item.product_id for item in order.items]
+        locked_products = order_repo.lock_products_for_update(db, product_ids)
 
         for item in order.items:
             product = locked_products.get(item.product_id)
@@ -53,13 +33,8 @@ def release_expired_live_orders(
                 product.stock_quantity += item.quantity
 
             if order.live_session_id is not None:
-                lsp = db.scalar(
-                    select(LiveSessionProduct)
-                    .where(
-                        LiveSessionProduct.live_session_id == order.live_session_id,
-                        LiveSessionProduct.product_id == item.product_id,
-                    )
-                    .with_for_update()
+                lsp = livestream_repo.lock_session_product(
+                    db, order.live_session_id, item.product_id
                 )
                 if lsp is not None:
                     lsp.sold_in_live = max(0, lsp.sold_in_live - item.quantity)

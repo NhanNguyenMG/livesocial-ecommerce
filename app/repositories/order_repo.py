@@ -1,6 +1,8 @@
 """Database repository for carts, coupons, orders, and locked product queries."""
 
-from sqlalchemy import select
+from datetime import datetime
+
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Cart, CartItem, Coupon, Order, Product
@@ -83,3 +85,24 @@ def list_admin_orders(
     if status_filter and status_filter != "ALL":
         stmt = stmt.where(Order.status == status_filter.strip().upper())
     return list(db.scalars(stmt.limit(limit)).all())
+
+
+def clear_cart_items(db: Session, cart_id: int) -> None:
+    db.execute(delete(CartItem).where(CartItem.cart_id == cart_id))
+
+
+def list_expired_live_orders_for_update(
+    db: Session, cutoff: datetime
+) -> list[Order]:
+    stmt = (
+        select(Order)
+        .options(selectinload(Order.items))
+        .where(
+            Order.order_source == "LIVE",
+            Order.status == "PENDING",
+            Order.reserved_until.is_not(None),
+            Order.reserved_until <= cutoff,
+        )
+        .with_for_update(skip_locked=True)
+    )
+    return list(db.scalars(stmt).all())
