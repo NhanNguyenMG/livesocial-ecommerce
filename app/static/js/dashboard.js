@@ -232,7 +232,7 @@
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className =
-                "px-2.5 py-1 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold transition-colors";
+                "px-3 py-1 rounded-full bg-sky-500/12 hover:bg-sky-500/20 text-sky-800 font-semibold transition-colors";
             btn.textContent = b.label;
             btn.addEventListener("click", b.onClear);
             dom.activeCrossFilters.appendChild(btn);
@@ -471,8 +471,8 @@
                     type: "line",
                     smooth: true,
                     yAxisIndex: 0,
-                    itemStyle: { color: "#4f46e5" },
-                    areaStyle: { color: "rgba(79, 70, 229, 0.12)" },
+                    itemStyle: { color: "#0284c7" },
+                    areaStyle: { color: "rgba(2, 132, 199, 0.12)" },
                     data: ccvData,
                 },
                 {
@@ -480,7 +480,7 @@
                     type: "line",
                     smooth: true,
                     yAxisIndex: 0,
-                    itemStyle: { color: "#f59e0b" },
+                    itemStyle: { color: "#d97706" },
                     data: commentData,
                 },
                 {
@@ -488,7 +488,7 @@
                     type: "bar",
                     yAxisIndex: 1,
                     barMaxWidth: 16,
-                    itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] },
+                    itemStyle: { color: "#059669", borderRadius: [5, 5, 0, 0] },
                     data: revenueData,
                 },
             ],
@@ -516,25 +516,33 @@
                     return `${escapeHtml(params.name)}<br/>Số lượng: <strong>${Number(params.value || 0).toLocaleString("vi-VN")}</strong> (${escapeHtml(rate)}%)`;
                 },
             },
-            color: ["#4f46e5", "#0ea5e9", "#f59e0b", "#10b981"],
+            color: ["#202124", "#0284c7", "#38bdf8", "#059669"],
+            legend: {
+                bottom: 0,
+                textStyle: { fontSize: 11, color: "#475569" },
+                itemWidth: 10,
+                itemHeight: 10,
+            },
             series: [
                 {
                     name: "Phễu chuyển đổi",
                     type: "funnel",
                     left: "8%",
-                    top: 16,
-                    bottom: 16,
+                    top: 12,
+                    bottom: 52,
                     width: "84%",
+                    minSize: "34%",
                     sort: "none",
-                    gap: 4,
+                    gap: 6,
                     label: {
                         show: true,
                         position: "inside",
                         formatter: (p) => `${p.data.conversionRate ?? 0}%`,
                         color: "#ffffff",
-                        fontWeight: "bold",
+                        fontSize: 12,
+                        fontWeight: 600,
                     },
-                    itemStyle: { borderColor: "#ffffff", borderWidth: 1 },
+                    itemStyle: { borderColor: "#ffffff", borderWidth: 1.5, borderRadius: 4 },
                     data: funnelData,
                 },
             ],
@@ -569,7 +577,7 @@
             convChart.setOption({
                 tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
                 legend: { data: ["Thành công", "Hủy đơn"], bottom: 0 },
-                grid: { left: 42, right: 16, top: 24, bottom: 40 },
+                grid: { left: 42, right: 16, top: 24, bottom: 48 },
                 xAxis: {
                     type: "category",
                     data: trend.map((m) => m.month),
@@ -610,7 +618,7 @@
                     textStyle: { fontSize: 12, fontWeight: 600, color: "#475569" },
                 },
                 tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-                grid: { left: 165, right: 24, top: 32, bottom: 24 },
+                grid: { left: 215, right: 24, top: 34, bottom: 24 },
                 xAxis: {
                     type: "value",
                     splitLine: { lineStyle: { color: "#f1f5f9" } },
@@ -621,8 +629,9 @@
                     axisLabel: {
                         fontSize: 11,
                         color: "#334155",
-                        width: 155,
-                        overflow: "truncate",
+                        width: 205,
+                        overflow: "break",
+                        lineHeight: 14,
                     },
                 },
                 series: [
@@ -663,9 +672,9 @@
                 color: state.utmSource && state.utmSource === c.utm_source
                     ? "#e11d48"
                     : state.utmSource
-                        ? "rgba(79, 70, 229, 0.35)"
-                        : "#4f46e5",
-                borderRadius: [4, 4, 0, 0],
+                        ? "rgba(2, 132, 199, 0.30)"
+                        : "#202124",
+                borderRadius: [5, 5, 0, 0],
             },
         }));
         const orderCounts = channels.map((c) => c.orders);
@@ -683,11 +692,11 @@
                 },
             },
             legend: { data: ["Doanh thu (₫)", "Số đơn"], bottom: 0 },
-            grid: { left: 60, right: 48, top: 36, bottom: 56 },
+            grid: { left: 60, right: 48, top: 36, bottom: 68 },
             xAxis: {
                 type: "category",
                 data: labels.length ? labels : ["Chưa có UTM"],
-                axisLabel: { fontSize: 11, color: "#334155", interval: 0, rotate: 15 },
+                axisLabel: { fontSize: 11, color: "#334155", interval: 0, rotate: 18, margin: 12 },
             },
             yAxis: [
                 {
@@ -708,6 +717,7 @@
                     type: "bar",
                     yAxisIndex: 0,
                     barMaxWidth: 26,
+                    itemStyle: { color: "#202124", borderRadius: [5, 5, 0, 0] },
                     data: revenues,
                 },
                 {
@@ -780,7 +790,7 @@
                 text: ["Cao", "Thấp"],
                 calculable: true,
                 inRange: {
-                    color: ["#eef2ff", "#818cf8", "#4338ca"],
+                    color: ["#f0f9ff", "#7dd3fc", "#0284c7"],
                 },
             },
             series: [
@@ -954,23 +964,23 @@
         }
 
         const statusStyleMap = {
-            DELIVERED: "bg-emerald-100 text-emerald-800",
-            CONFIRMED: "bg-indigo-100 text-indigo-800",
-            PROCESSING: "bg-sky-100 text-sky-800",
-            SHIPPING: "bg-cyan-100 text-cyan-800",
-            PENDING: "bg-amber-100 text-amber-800",
-            CANCELLED: "bg-rose-100 text-rose-800",
+            DELIVERED: "bg-emerald-500/12 text-emerald-800",
+            CONFIRMED: "bg-sky-500/12 text-sky-800",
+            PROCESSING: "bg-cyan-500/12 text-cyan-800",
+            SHIPPING: "bg-blue-500/12 text-blue-800",
+            PENDING: "bg-amber-500/12 text-amber-800",
+            CANCELLED: "bg-rose-500/12 text-rose-800",
         };
 
         orders.forEach((o) => {
             const tr = document.createElement("tr");
-            tr.className = "hover:bg-slate-50";
+            tr.className = "hover:bg-slate-50/70";
 
             const tdCode = document.createElement("td");
-            tdCode.className = "px-3 py-2.5 whitespace-nowrap";
+            tdCode.className = "px-3.5 py-2.5 whitespace-nowrap";
             const link = document.createElement("a");
             link.href = `/don-hang/${encodeURIComponent(o.order_code)}`;
-            link.className = "font-semibold text-indigo-700 hover:underline";
+            link.className = "font-semibold font-mono text-slate-900 hover:text-sky-700";
             link.textContent = o.order_code;
             tdCode.appendChild(link);
 
