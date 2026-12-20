@@ -31,8 +31,8 @@
         if (!chatAlert) return;
         chatAlert.classList.remove("hidden");
         chatAlert.className = isError
-            ? "text-xs px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200"
-            : "text-xs px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200";
+            ? "text-xs px-3 py-2 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-400/30"
+            : "text-xs px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 border border-emerald-400/30";
         chatAlert.textContent = message;
     }
 
@@ -40,15 +40,15 @@
         if (!chatList) return;
         const row = document.createElement("div");
         row.className = isOrderSyntax
-            ? "p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-sm"
-            : "p-2 rounded-lg bg-slate-50 text-sm";
+            ? "p-2.5 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sm"
+            : "p-2.5 rounded-xl bg-white/[0.06] text-sm";
 
         const author = document.createElement("span");
-        author.className = "font-semibold text-slate-900 mr-1.5";
+        author.className = "font-semibold text-white mr-1.5";
         author.textContent = userName + ":";
 
         const body = document.createElement("span");
-        body.className = isOrderSyntax ? "font-medium text-indigo-800" : "text-slate-700";
+        body.className = isOrderSyntax ? "font-medium text-sky-200" : "text-slate-200";
         body.textContent = content;
 
         row.appendChild(author);
@@ -63,10 +63,20 @@
 
         const tick = () => {
             const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
-            const mins = String(Math.floor(diffSec / 60)).padStart(2, "0");
+            const days = Math.floor(diffSec / 86400);
+            const hours = Math.floor((diffSec % 86400) / 3600);
+            const mins = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
             const secs = String(diffSec % 60).padStart(2, "0");
             if (voucherTimerEl) {
-                voucherTimerEl.textContent = diffSec > 0 ? `${mins}:${secs}` : "Hết hạn";
+                if (diffSec <= 0) {
+                    voucherTimerEl.textContent = "Hết hạn";
+                } else if (days > 0) {
+                    voucherTimerEl.textContent = `${days}d ${String(hours).padStart(2, "0")}:${mins}:${secs}`;
+                } else if (hours > 0) {
+                    voucherTimerEl.textContent = `${String(hours).padStart(2, "0")}:${mins}:${secs}`;
+                } else {
+                    voucherTimerEl.textContent = `${mins}:${secs}`;
+                }
             }
             if (diffSec <= 0 && voucherInterval) {
                 clearInterval(voucherInterval);

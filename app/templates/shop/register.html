@@ -1,34 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Đăng ký tài khoản — TechLive Store{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 mt-6">
-    <h1 class="text-2xl font-bold mb-1">Tạo tài khoản mới</h1>
-    <p class="text-sm text-slate-500 mb-5">Mua sắm nhanh chóng và tham gia chốt đơn trên Livestream.</p>
-    <form id="register-form" class="space-y-4 text-sm">
-        <div>
-            <label class="block font-medium mb-1">Họ và tên</label>
-            <input name="full_name" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+<div class="max-w-lg mx-auto mt-4 lg-auth-stage">
+    <div class="liquidGlass-wrapper lg-strong-refract rounded-3xl max-w-md mx-auto">
+        <div class="liquidGlass-effect"></div>
+        <div class="liquidGlass-tint"></div>
+        <div class="liquidGlass-shine"></div>
+        <div class="liquidGlass-content p-7 sm:p-8">
+            <div class="mb-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-700">Thành viên mới</p>
+                <h1 class="text-2xl font-bold text-slate-900 mt-1">Tạo tài khoản mới</h1>
+                <p class="text-sm text-slate-500 mt-1">Mua sắm nhanh chóng và tham gia chốt đơn trên Livestream.</p>
+            </div>
+            <form id="register-form" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Họ và tên</label>
+                    <input name="full_name" required placeholder="Nguyễn Văn A" class="kg-input w-full px-3.5 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Email</label>
+                    <input name="email" type="email" required placeholder="you@techlive.vn" class="kg-input w-full px-3.5 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Số điện thoại</label>
+                    <input name="phone" placeholder="0901234567" class="kg-input w-full px-3.5 py-2.5 tabular-nums">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1.5">Mật khẩu (tối thiểu 8 ký tự)</label>
+                    <input name="password" type="password" minlength="8" required placeholder="••••••••" class="kg-input w-full px-3.5 py-2.5">
+                </div>
+                <p id="register-error" class="text-rose-600 text-xs hidden"></p>
+                <button type="submit" class="kg-btn-primary w-full py-2.5 text-sm mt-2">
+                    Đăng ký
+                </button>
+            </form>
+            <p class="text-xs text-slate-500 mt-5 text-center">
+                Đã có tài khoản? <a href="/dang-nhap" class="text-sky-700 hover:underline font-semibold">Đăng nhập</a>
+            </p>
         </div>
-        <div>
-            <label class="block font-medium mb-1">Email</label>
-            <input name="email" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
-        </div>
-        <div>
-            <label class="block font-medium mb-1">Số điện thoại</label>
-            <input name="phone" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-        </div>
-        <div>
-            <label class="block font-medium mb-1">Mật khẩu (tối thiểu 8 ký tự)</label>
-            <input name="password" type="password" minlength="8" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
-        </div>
-        <p id="register-error" class="text-rose-600 text-xs hidden"></p>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg">
-            Đăng ký
-        </button>
-    </form>
-    <p class="text-xs text-slate-500 mt-4 text-center">
-        Đã có tài khoản? <a href="/dang-nhap" class="text-indigo-600 hover:underline font-medium">Đăng nhập</a>
-    </p>
+    </div>
 </div>
 {% endblock %}
 {% block scripts %}

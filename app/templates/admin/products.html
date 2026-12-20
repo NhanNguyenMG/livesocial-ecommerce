@@ -4,41 +4,43 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Top Header & Admin Navigation -->
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Quản trị Kho hàng &amp; Danh mục</p>
-            <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Quản lý Sản phẩm ({{ products | length }})</h1>
-            <p class="text-sm text-slate-500 mt-0.5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-sky-700">Quản trị Kho hàng &amp; Danh mục</p>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">
+                Quản lý Sản phẩm <span class="text-slate-400 font-medium text-xl tabular-nums">({{ products | length }})</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">
                 Cập nhật nhanh giá bán, tồn kho, trạng thái kinh doanh hoặc thêm sản phẩm mới vào hệ thống.
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
-            <a href="/admin/dashboard" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <a href="/admin/dashboard" class="lg-dock-item px-4 py-2">
                 BI Dashboard
             </a>
-            <a href="/admin/products" class="px-3.5 py-2 rounded-lg bg-indigo-600 text-white shadow-sm">
+            <a href="/admin/products" class="lg-dock-item is-active px-4 py-2">
                 Quản lý Kho SP
             </a>
-            <a href="/admin/orders" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+            <a href="/admin/orders" class="lg-dock-item px-4 py-2">
                 Quản lý Đơn hàng
             </a>
-            <button id="btn-open-create-product" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+            <button id="btn-open-create-product" type="button" class="kg-btn-accent px-4 py-2 text-xs">
                 + Thêm sản phẩm
             </button>
         </div>
     </div>
 
-    <p id="admin-products-feedback" class="hidden text-sm px-4 py-3 rounded-xl border"></p>
+    <p id="admin-products-feedback" class="hidden text-sm px-4 py-3 rounded-2xl border"></p>
 
     <!-- Search & Filter Bar -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 text-sm">
+    <div class="kg-surface p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <input
             id="admin-product-search"
             type="text"
             placeholder="Tìm nhanh theo SKU, mã Live (DT01), tên sản phẩm..."
-            class="flex-1 min-w-[240px] border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="kg-input flex-1 min-w-[240px] px-3.5 py-2 text-sm"
         >
-        <select id="admin-product-category-filter" class="border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <select id="admin-product-category-filter" class="kg-input px-3.5 py-2 text-sm font-medium">
             <option value="">Tất cả danh mục</option>
             <option value="SMARTPHONE">SMARTPHONE</option>
             <option value="TABLET">TABLET</option>
@@ -49,71 +51,71 @@
     </div>
 
     <!-- Products Table -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="kg-surface-solid overflow-hidden">
         <div class="overflow-x-auto">
             <table id="admin-products-table" class="min-w-full text-sm text-left">
-                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                <thead class="bg-slate-50/90 text-slate-500 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-900/8">
                     <tr>
-                        <th class="px-4 py-3">SKU / Mã Live</th>
-                        <th class="px-4 py-3">Tên sản phẩm</th>
-                        <th class="px-4 py-3">Danh mục</th>
-                        <th class="px-4 py-3">Giá bán (₫)</th>
-                        <th class="px-4 py-3">Tồn kho</th>
-                        <th class="px-4 py-3">Trạng thái</th>
-                        <th class="px-4 py-3 text-right">Thao tác</th>
+                        <th class="px-4 py-3.5">SKU / Mã Live</th>
+                        <th class="px-4 py-3.5">Tên sản phẩm</th>
+                        <th class="px-4 py-3.5">Danh mục</th>
+                        <th class="px-4 py-3.5">Giá bán (₫)</th>
+                        <th class="px-4 py-3.5">Tồn kho</th>
+                        <th class="px-4 py-3.5">Trạng thái</th>
+                        <th class="px-4 py-3.5 text-right">Thao tác</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-900/6">
                     {% for p in products %}
                     <tr
-                        class="product-row hover:bg-slate-50"
+                        class="product-row hover:bg-slate-50/70 transition"
                         data-product-id="{{ p.id }}"
                         data-search="{{ (p.sku ~ ' ' ~ p.live_code ~ ' ' ~ p.name) | lower }}"
                         data-category="{{ p.category }}"
                     >
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <p class="font-mono text-xs text-slate-500">{{ p.sku }}</p>
-                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-xs font-bold">{{ p.live_code }}</span>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <p class="font-mono text-xs text-slate-400">{{ p.sku }}</p>
+                            <span class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 text-[11px] font-bold">{{ p.live_code }}</span>
                         </td>
-                        <td class="px-4 py-3 max-w-xs">
-                            <a href="/san-pham/{{ p.slug }}" class="font-semibold text-slate-900 hover:text-indigo-600 block truncate">
+                        <td class="px-4 py-3.5 max-w-xs">
+                            <a href="/san-pham/{{ p.slug }}" class="font-semibold text-slate-900 hover:text-sky-700 block truncate transition">
                                 {{ p.name }}
                             </a>
-                            <span class="text-xs text-slate-400">Hiển thị: <span class="formatted-price">{{ p.price | vnd }}</span></span>
+                            <span class="text-xs text-slate-400 tabular-nums">Hiển thị: <span class="formatted-price text-slate-600 font-medium">{{ p.price | vnd }}</span></span>
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ p.category }}</span>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-900/5 text-slate-700">{{ p.category }}</span>
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
+                        <td class="px-4 py-3.5 whitespace-nowrap">
                             <input
                                 type="number"
                                 min="0"
                                 step="1000"
                                 value="{{ p.price | int }}"
-                                class="input-price w-32 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                class="input-price kg-input w-32 px-2.5 py-1.5 text-sm tabular-nums"
                             >
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
+                        <td class="px-4 py-3.5 whitespace-nowrap">
                             <input
                                 type="number"
                                 min="0"
                                 step="1"
                                 value="{{ p.stock_quantity }}"
-                                class="input-stock w-20 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                class="input-stock kg-input w-20 px-2.5 py-1.5 text-sm tabular-nums text-center"
                             >
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <select class="input-status border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <select class="input-status kg-input px-2.5 py-1.5 text-xs font-semibold">
                                 {% for st in ['ACTIVE', 'HIDDEN', 'OUT_OF_STOCK', 'DISCONTINUED'] %}
                                 <option value="{{ st }}" {% if p.status == st %}selected{% endif %}>{{ st }}</option>
                                 {% endfor %}
                             </select>
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap text-right">
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right">
                             <button
                                 type="button"
                                 data-product-id="{{ p.id }}"
-                                class="btn-save-product px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                                class="btn-save-product kg-btn-primary px-3.5 py-1.5 text-xs"
                             >
                                 Cập nhật
                             </button>
@@ -121,7 +123,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-400">Chưa có sản phẩm nào trong kho.</td>
+                        <td colspan="7" class="px-4 py-10 text-center text-slate-400">Chưa có sản phẩm nào trong kho.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -130,105 +132,110 @@
     </div>
 </div>
 
-<!-- Create New Product Modal -->
-<div id="create-product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-            <h2 class="text-lg font-bold text-slate-900">Thêm Sản phẩm mới</h2>
-            <button id="btn-close-create-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+<!-- Create New Product Frosted Liquid Glass Modal -->
+<div id="create-product-modal" class="fixed inset-0 z-50 hidden items-center justify-center lg-modal-overlay p-4">
+    <div class="liquidGlass-wrapper rounded-3xl w-full max-w-2xl max-h-[90vh] bg-white/95 overflow-hidden">
+        <div class="liquidGlass-effect"></div>
+        <div class="liquidGlass-tint" style="background: rgba(255, 255, 255, 0.9);"></div>
+        <div class="liquidGlass-shine"></div>
+        <div class="liquidGlass-content max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-900/8 pb-3.5">
+                <h2 class="text-lg font-bold text-slate-900">Thêm Sản phẩm mới</h2>
+                <button id="btn-close-create-modal" type="button" class="w-8 h-8 rounded-full hover:bg-slate-900/5 text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+
+            <p id="create-product-error" class="hidden text-xs px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200"></p>
+
+            <form id="create-product-form" class="space-y-4 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="new-sku" class="block text-xs font-medium text-slate-600 mb-1">SKU *</label>
+                        <input id="new-sku" name="sku" required minlength="2" maxlength="60" placeholder="VD: SKU-DT-099" class="kg-input w-full px-3 py-2">
+                    </div>
+                    <div>
+                        <label for="new-live-code" class="block text-xs font-medium text-slate-600 mb-1">Mã Live (#MUA) *</label>
+                        <input id="new-live-code" name="live_code" required minlength="2" maxlength="20" placeholder="VD: DT99" class="kg-input w-full px-3 py-2 uppercase">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="new-name" class="block text-xs font-medium text-slate-600 mb-1">Tên sản phẩm *</label>
+                        <input id="new-name" name="name" required minlength="2" maxlength="220" placeholder="VD: iPhone 16e 128GB" class="kg-input w-full px-3 py-2">
+                    </div>
+                    <div>
+                        <label for="new-slug" class="block text-xs font-medium text-slate-600 mb-1">Slug URL *</label>
+                        <input id="new-slug" name="slug" required minlength="2" maxlength="240" placeholder="iphone-16e-128gb" class="kg-input w-full px-3 py-2">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="new-category" class="block text-xs font-medium text-slate-600 mb-1">Danh mục *</label>
+                        <select id="new-category" name="category" required class="kg-input w-full px-3 py-2">
+                            <option value="SMARTPHONE">SMARTPHONE (Điện thoại)</option>
+                            <option value="TABLET">TABLET (Máy tính bảng)</option>
+                            <option value="EARPHONE">EARPHONE (Tai nghe)</option>
+                            <option value="CHARGER">CHARGER (Củ sạc)</option>
+                            <option value="CABLE">CABLE (Cáp sạc)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="new-status" class="block text-xs font-medium text-slate-600 mb-1">Trạng thái *</label>
+                        <select id="new-status" name="status" required class="kg-input w-full px-3 py-2">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="HIDDEN">HIDDEN</option>
+                            <option value="OUT_OF_STOCK">OUT_OF_STOCK</option>
+                            <option value="DISCONTINUED">DISCONTINUED</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="new-brand" class="block text-xs font-medium text-slate-600 mb-1">Thương hiệu *</label>
+                        <select id="new-brand" name="brand_id" required class="kg-input w-full px-3 py-2">
+                            {% for b in brands %}
+                            <option value="{{ b.id }}">{{ b.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="new-warranty" class="block text-xs font-medium text-slate-600 mb-1">Chính sách bảo hành *</label>
+                        <select id="new-warranty" name="warranty_policy_id" required class="kg-input w-full px-3 py-2">
+                            {% for w in warranty_policies %}
+                            <option value="{{ w.id }}">{{ w.name }} ({{ w.duration_months }} tháng)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="new-price" class="block text-xs font-medium text-slate-600 mb-1">Giá bán (₫) *</label>
+                        <input id="new-price" name="price" type="number" min="0" step="1000" required placeholder="15990000" class="kg-input w-full px-3 py-2 tabular-nums">
+                    </div>
+                    <div>
+                        <label for="new-stock" class="block text-xs font-medium text-slate-600 mb-1">Số lượng tồn kho *</label>
+                        <input id="new-stock" name="stock_quantity" type="number" min="0" step="1" required value="20" class="kg-input w-full px-3 py-2 tabular-nums">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new-description" class="block text-xs font-medium text-slate-600 mb-1">Mô tả sản phẩm</label>
+                    <textarea id="new-description" name="description" rows="2" placeholder="Sản phẩm chính hãng bảo hành toàn quốc..." class="kg-input w-full px-3 py-2"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-900/8">
+                    <button id="btn-cancel-create-modal" type="button" class="kg-btn-glass px-4 py-2 text-xs">
+                        Hủy
+                    </button>
+                    <button type="submit" class="kg-btn-primary px-5 py-2 text-xs">
+                        Tạo sản phẩm
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <p id="create-product-error" class="hidden text-xs px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200"></p>
-
-        <form id="create-product-form" class="space-y-4 text-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="new-sku" class="block font-medium text-slate-700 mb-1">SKU *</label>
-                    <input id="new-sku" name="sku" required minlength="2" maxlength="60" placeholder="VD: SKU-DT-099" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-                </div>
-                <div>
-                    <label for="new-live-code" class="block font-medium text-slate-700 mb-1">Mã Live (#MUA) *</label>
-                    <input id="new-live-code" name="live_code" required minlength="2" maxlength="20" placeholder="VD: DT99" class="w-full border border-slate-300 rounded-lg px-3 py-2 uppercase">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="new-name" class="block font-medium text-slate-700 mb-1">Tên sản phẩm *</label>
-                    <input id="new-name" name="name" required minlength="2" maxlength="220" placeholder="VD: iPhone 16e 128GB" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-                </div>
-                <div>
-                    <label for="new-slug" class="block font-medium text-slate-700 mb-1">Slug URL *</label>
-                    <input id="new-slug" name="slug" required minlength="2" maxlength="240" placeholder="iphone-16e-128gb" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="new-category" class="block font-medium text-slate-700 mb-1">Danh mục *</label>
-                    <select id="new-category" name="category" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
-                        <option value="SMARTPHONE">SMARTPHONE (Điện thoại)</option>
-                        <option value="TABLET">TABLET (Máy tính bảng)</option>
-                        <option value="EARPHONE">EARPHONE (Tai nghe)</option>
-                        <option value="CHARGER">CHARGER (Củ sạc)</option>
-                        <option value="CABLE">CABLE (Cáp sạc)</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="new-status" class="block font-medium text-slate-700 mb-1">Trạng thái *</label>
-                    <select id="new-status" name="status" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
-                        <option value="ACTIVE">ACTIVE</option>
-                        <option value="HIDDEN">HIDDEN</option>
-                        <option value="OUT_OF_STOCK">OUT_OF_STOCK</option>
-                        <option value="DISCONTINUED">DISCONTINUED</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="new-brand" class="block font-medium text-slate-700 mb-1">Thương hiệu *</label>
-                    <select id="new-brand" name="brand_id" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
-                        {% for b in brands %}
-                        <option value="{{ b.id }}">{{ b.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div>
-                    <label for="new-warranty" class="block font-medium text-slate-700 mb-1">Chính sách bảo hành *</label>
-                    <select id="new-warranty" name="warranty_policy_id" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
-                        {% for w in warranty_policies %}
-                        <option value="{{ w.id }}">{{ w.name }} ({{ w.duration_months }} tháng)</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="new-price" class="block font-medium text-slate-700 mb-1">Giá bán (₫) *</label>
-                    <input id="new-price" name="price" type="number" min="0" step="1000" required placeholder="15990000" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-                </div>
-                <div>
-                    <label for="new-stock" class="block font-medium text-slate-700 mb-1">Số lượng tồn kho *</label>
-                    <input id="new-stock" name="stock_quantity" type="number" min="0" step="1" required value="20" class="w-full border border-slate-300 rounded-lg px-3 py-2">
-                </div>
-            </div>
-
-            <div>
-                <label for="new-description" class="block font-medium text-slate-700 mb-1">Mô tả sản phẩm</label>
-                <textarea id="new-description" name="description" rows="2" placeholder="Sản phẩm chính hãng bảo hành toàn quốc..." class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                <button id="btn-cancel-create-modal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
-                    Hủy
-                </button>
-                <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
-                    Tạo sản phẩm
-                </button>
-            </div>
-        </form>
     </div>
 </div>
 {% endblock %}
@@ -260,8 +267,8 @@
         if (!feedbackEl) return;
         feedbackEl.classList.remove("hidden");
         feedbackEl.className = ok
-            ? "text-sm px-4 py-3 rounded-xl border bg-emerald-50 text-emerald-700 border-emerald-200"
-            : "text-sm px-4 py-3 rounded-xl border bg-rose-50 text-rose-700 border-rose-200";
+            ? "text-sm px-4 py-3 rounded-2xl border bg-emerald-50 text-emerald-700 border-emerald-200"
+            : "text-sm px-4 py-3 rounded-2xl border bg-rose-50 text-rose-700 border-rose-200";
         feedbackEl.textContent = message;
     }
 

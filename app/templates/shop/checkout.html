@@ -2,104 +2,120 @@
 {% block title %}Thanh toán — TechLive Store{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>#shipping-map { height: 240px; z-index: 1; }</style>
+<style>#shipping-map { height: 248px; z-index: 1; }</style>
 {% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Thanh toán đơn hàng</h1>
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <form id="checkout-form" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-        <h2 class="font-bold text-lg">Thông tin nhận hàng &amp; Định vị giao nhận (Leaflet + OSRM)</h2>
+<div class="mb-6">
+    <p class="text-xs font-semibold uppercase tracking-wider text-sky-700">Hoàn tất đơn hàng</p>
+    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Thanh toán đơn hàng</h1>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <form id="checkout-form" class="lg:col-span-2 kg-surface-solid p-6 sm:p-7 space-y-6">
+        <div class="border-b border-slate-900/8 pb-3">
+            <h2 class="font-semibold text-base text-slate-900">Thông tin nhận hàng &amp; Định vị giao nhận (Leaflet + OSRM)</h2>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-                <label class="block font-medium mb-1">Họ tên người nhận</label>
-                <input name="receiver_name" required value="{{ default_address.receiver_name if default_address else current_user.full_name }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1.5">Họ tên người nhận</label>
+                <input name="receiver_name" required value="{{ default_address.receiver_name if default_address else current_user.full_name }}" class="kg-input w-full px-3.5 py-2.5 text-sm">
             </div>
             <div>
-                <label class="block font-medium mb-1">Số điện thoại</label>
-                <input name="receiver_phone" required value="{{ default_address.receiver_phone if default_address else (current_user.phone or '0901234567') }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1.5">Số điện thoại</label>
+                <input name="receiver_phone" required value="{{ default_address.receiver_phone if default_address else (current_user.phone or '0901234567') }}" class="kg-input w-full px-3.5 py-2.5 text-sm tabular-nums">
             </div>
         </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-                <label class="block font-medium mb-1">Tỉnh / Thành phố</label>
-                <input id="shipping-province" name="shipping_province" required value="{{ default_address.province if default_address else 'TP. Hồ Chí Minh' }}" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1.5">Tỉnh / Thành phố</label>
+                <input id="shipping-province" name="shipping_province" required value="{{ default_address.province if default_address else 'TP. Hồ Chí Minh' }}" class="kg-input w-full px-3.5 py-2.5 text-sm">
             </div>
             <div>
-                <label class="block font-medium mb-1">Mã giảm giá (nếu có)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1.5">Mã giảm giá (nếu có)</label>
                 <div class="flex gap-2">
-                    <input id="coupon-code" name="coupon_code" placeholder="VD: TECH10" class="flex-1 border border-slate-300 rounded-lg px-3 py-2">
-                    <button id="btn-apply-coupon" type="button" class="px-3 py-2 bg-slate-800 text-white rounded-lg text-xs">Áp dụng</button>
+                    <input id="coupon-code" name="coupon_code" placeholder="VD: TECH10" class="kg-input flex-1 px-3.5 py-2.5 text-sm">
+                    <button id="btn-apply-coupon" type="button" class="kg-btn-primary px-4 py-2 text-xs shrink-0">Áp dụng</button>
                 </div>
-                <p id="coupon-msg" class="text-xs mt-1 hidden"></p>
+                <p id="coupon-msg" class="text-xs mt-1.5 hidden"></p>
             </div>
         </div>
+
         <div class="text-sm">
-            <label class="block font-medium mb-1">Địa chỉ giao hàng chi tiết</label>
-            <input name="shipping_address_text" required value="{% if default_address %}{{ default_address.street_detail }}, {{ default_address.ward }}, {{ default_address.district }}{% else %}01 Võ Văn Ngân, Linh Chiểu, TP. Thủ Đức{% endif %}" placeholder="Số nhà, đường, phường/xã, quận/huyện" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Địa chỉ giao hàng chi tiết</label>
+            <input name="shipping_address_text" required value="{% if default_address %}{{ default_address.street_detail }}, {{ default_address.ward }}, {{ default_address.district }}{% else %}01 Võ Văn Ngân, Linh Chiểu, TP. Thủ Đức{% endif %}" placeholder="Số nhà, đường, phường/xã, quận/huyện" class="kg-input w-full px-3.5 py-2.5 text-sm">
         </div>
 
         <!-- Leaflet Map Picker -->
-        <div class="space-y-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl p-4">
+        <div class="space-y-3 text-sm bg-slate-50/80 border border-slate-900/8 rounded-2xl p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <p class="font-semibold text-slate-800">Chọn tọa độ nhận hàng trên bản đồ</p>
-                    <p class="text-xs text-slate-500">Kho TechLive Store tại 01 Võ Văn Ngân, Thủ Đức (10.8506, 106.7719). Nhấp bản đồ hoặc chọn nhanh khu vực:</p>
+                    <p class="font-semibold text-slate-900">Chọn tọa độ nhận hàng trên bản đồ</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Kho TechLive Store tại 01 Võ Văn Ngân, Thủ Đức (10.8506, 106.7719). Nhấp bản đồ hoặc chọn nhanh khu vực:</p>
                 </div>
-                <span id="shipping-estimate-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                <span id="shipping-estimate-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-500/10 text-sky-700 tabular-nums">
                     Đang tính phí ship...
                 </span>
             </div>
 
             <div class="flex flex-wrap gap-2 text-xs">
-                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.8550" data-lng="106.7760" data-prov="TP. Hồ Chí Minh">Thủ Đức (~1km)</button>
-                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.7769" data-lng="106.7009" data-prov="TP. Hồ Chí Minh">Quận 1 (~14km)</button>
-                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="10.9804" data-lng="106.6519" data-prov="Bình Dương">Bình Dương (~25km)</button>
-                <button type="button" class="btn-geo-preset px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-indigo-500" data-lat="21.0278" data-lng="105.8342" data-prov="Hà Nội">Hà Nội (&gt;100km)</button>
+                <button type="button" class="btn-geo-preset lg-dock-item px-3 py-1.5 font-medium" data-lat="10.8550" data-lng="106.7760" data-prov="TP. Hồ Chí Minh">Thủ Đức (~1km)</button>
+                <button type="button" class="btn-geo-preset lg-dock-item px-3 py-1.5 font-medium" data-lat="10.7769" data-lng="106.7009" data-prov="TP. Hồ Chí Minh">Quận 1 (~14km)</button>
+                <button type="button" class="btn-geo-preset lg-dock-item px-3 py-1.5 font-medium" data-lat="10.9804" data-lng="106.6519" data-prov="Bình Dương">Bình Dương (~25km)</button>
+                <button type="button" class="btn-geo-preset lg-dock-item px-3 py-1.5 font-medium" data-lat="21.0278" data-lng="105.8342" data-prov="Hà Nội">Hà Nội (&gt;100km)</button>
             </div>
 
-            <div id="shipping-map" class="w-full rounded-xl border border-slate-300 overflow-hidden bg-slate-200"></div>
+            <div id="shipping-map" class="w-full rounded-xl border border-slate-900/10 overflow-hidden bg-slate-100"></div>
             <input type="hidden" id="shipping-lat" name="shipping_lat" value="{{ default_address.latitude if default_address and default_address.latitude else 10.7769 }}">
             <input type="hidden" id="shipping-lng" name="shipping_lng" value="{{ default_address.longitude if default_address and default_address.longitude else 106.7009 }}">
-            <p id="shipping-distance-info" class="text-xs text-slate-600"></p>
+            <p id="shipping-distance-info" class="text-xs text-slate-500"></p>
         </div>
 
         <div class="text-sm">
-            <label class="block font-medium mb-1">Phương thức thanh toán</label>
-            <select name="payment_gateway" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Phương thức thanh toán</label>
+            <select name="payment_gateway" class="kg-input w-full px-3.5 py-2.5 text-sm">
                 <option value="COD">Thanh toán khi nhận hàng (COD)</option>
                 <option value="VNPAY">VNPay Sandbox (Ký &amp; Kiểm tra HMAC-SHA512)</option>
                 <option value="VIETQR">Chuyển khoản VietQR Động (Kiểm tra HMAC)</option>
             </select>
         </div>
         <p id="checkout-error" class="text-sm text-rose-600 hidden"></p>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl">
+        <button type="submit" class="kg-btn-primary w-full py-3 text-sm">
             Xác nhận đặt hàng
         </button>
     </form>
 
-    <aside class="bg-white rounded-2xl border border-slate-200 p-6 h-fit space-y-3 text-sm">
-        <h2 class="font-bold text-lg">Tóm tắt đơn hàng</h2>
-        {% for item in cart.items %}
-        <div class="flex justify-between gap-2">
-            <span class="text-slate-600">{{ item.product_name }} × {{ item.quantity }}</span>
-            <span class="font-medium">{{ item.line_total | vnd }}</span>
-        </div>
-        {% endfor %}
-        <div class="border-t border-slate-200 pt-3 flex justify-between">
-            <span>Tạm tính</span>
-            <span class="font-semibold">{{ cart.subtotal | vnd }}</span>
-        </div>
-        <div class="flex justify-between text-emerald-700">
-            <span>Giảm giá</span>
-            <span id="discount-display">0₫</span>
-        </div>
-        <div class="flex justify-between text-slate-600">
-            <span>Phí vận chuyển</span>
-            <span id="shipping-fee-display">{% if cart.subtotal >= 5000000 %}Miễn phí (0₫){% else %}25.000₫{% endif %}</span>
-        </div>
-        <div class="border-t border-slate-200 pt-3 flex justify-between text-base font-bold">
-            <span>Tổng thanh toán</span>
-            <span id="grand-total-display" class="text-indigo-700">{{ cart.subtotal | vnd }}</span>
+    <aside class="liquidGlass-wrapper rounded-3xl lg:sticky lg:top-24 text-sm">
+        <div class="liquidGlass-effect"></div>
+        <div class="liquidGlass-tint"></div>
+        <div class="liquidGlass-shine"></div>
+        <div class="liquidGlass-content p-6 space-y-3.5">
+            <h2 class="font-semibold text-base text-slate-900 pb-2 border-b border-slate-900/8">Tóm tắt đơn hàng</h2>
+            <div class="space-y-2.5">
+                {% for item in cart.items %}
+                <div class="flex justify-between gap-3">
+                    <span class="text-slate-600">{{ item.product_name }} × {{ item.quantity }}</span>
+                    <span class="font-medium text-slate-900 tabular-nums shrink-0">{{ item.line_total | vnd }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="border-t border-slate-900/8 pt-3 flex justify-between text-slate-600">
+                <span>Tạm tính</span>
+                <span class="font-semibold text-slate-900 tabular-nums">{{ cart.subtotal | vnd }}</span>
+            </div>
+            <div class="flex justify-between text-emerald-700">
+                <span>Giảm giá</span>
+                <span id="discount-display" class="tabular-nums">0₫</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+                <span>Phí vận chuyển</span>
+                <span id="shipping-fee-display" class="tabular-nums">{% if cart.subtotal >= 5000000 %}Miễn phí (0₫){% else %}25.000₫{% endif %}</span>
+            </div>
+            <div class="border-t border-slate-900/8 pt-3.5 flex justify-between text-base font-bold text-slate-900">
+                <span>Tổng thanh toán</span>
+                <span id="grand-total-display" class="tabular-nums">{{ cart.subtotal | vnd }}</span>
+            </div>
         </div>
     </aside>
 </div>
@@ -214,11 +230,11 @@ if (couponBtn) {
         const data = await res.json();
         if (res.ok) {
             discountVal = Number(data.discount_amount || 0);
-            msg.className = "text-xs mt-1 text-emerald-600";
+            msg.className = "text-xs mt-1.5 text-emerald-700 font-medium";
             msg.textContent = `Áp dụng thành công mã ${data.code}`;
             updateOrderTotals();
         } else {
-            msg.className = "text-xs mt-1 text-rose-600";
+            msg.className = "text-xs mt-1.5 text-rose-600";
             msg.textContent = data.detail || "Mã không hợp lệ";
         }
     });

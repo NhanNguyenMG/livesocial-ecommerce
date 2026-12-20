@@ -1,1 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#fffbeb"/><rect x="135" y="70" width="130" height="130" rx="20" fill="#f59e0b"/><rect x="172" y="105" width="56" height="14" rx="5" fill="#1e293b"/><rect x="172" y="132" width="56" height="14" rx="5" fill="#1e293b"/><rect x="165" y="200" width="14" height="28" rx="4" fill="#94a3b8"/><rect x="221" y="200" width="14" height="28" rx="4" fill="#94a3b8"/><text x="200" y="268" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#92400e">GAN FAST CHARGER</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <defs>
+    <linearGradient id="ch-bg" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="55%" stop-color="#ffedd5"/>
+      <stop offset="100%" stop-color="#fef9c3"/>
+    </linearGradient>
+    <linearGradient id="ch-brick" x1="136" y1="62" x2="264" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#ch-bg)"/>
+  <circle cx="200" cy="138" r="96" fill="#f59e0b" fill-opacity="0.16"/>
+  <ellipse cx="200" cy="252" rx="70" ry="9" fill="#92400e" fill-opacity="0.14"/>
+  <rect x="168" y="202" width="12" height="34" rx="4" fill="#b45309" fill-opacity="0.55"/>
+  <rect x="220" y="202" width="12" height="34" rx="4" fill="#b45309" fill-opacity="0.55"/>
+  <rect x="136" y="62" width="128" height="144" rx="24" fill="url(#ch-brick)" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="148" y="74" width="104" height="120" rx="16" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="176" y="104" width="48" height="13" rx="6.5" fill="#1e293b"/>
+  <rect x="184" y="108.5" width="32" height="4" rx="2" fill="#f59e0b"/>
+  <rect x="176" y="130" width="48" height="13" rx="6.5" fill="#1e293b"/>
+  <rect x="184" y="134.5" width="32" height="4" rx="2" fill="#38bdf8"/>
+  <path d="M202 158L194 171H201L198 182L207 169H200L202 158Z" fill="#d97706"/>
+</svg>

@@ -1,43 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Lịch Livestream Săn Deal — TechLive Store{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+<div class="mb-7 flex flex-wrap items-end justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Phòng Livestream &amp; Lịch Phát sóng</h1>
-        <p class="text-sm text-slate-600 mt-1">Đăng ký nhận Email nhắc lịch phát sóng hoặc tham gia phòng Live và gõ <code>#MUA &lt;mã&gt; &lt;SL&gt;</code> để chốt đơn tức thì.</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-rose-600 inline-flex items-center gap-1.5">
+            <span class="tl-live-dot"></span>
+            Social Commerce Live
+        </p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Phòng Livestream &amp; Lịch Phát sóng</h1>
+        <p class="text-sm text-slate-500 mt-1.5 max-w-3xl">
+            Đăng ký nhận Email nhắc lịch phát sóng hoặc tham gia phòng Live và gõ <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-900/5 text-slate-800">#MUA &lt;mã&gt; &lt;SL&gt;</code> để chốt đơn tự động.
+        </p>
     </div>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
     {% for s in sessions %}
-    <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between">
-        <div class="p-5 space-y-3">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold px-2.5 py-1 rounded-full
+    <article class="kg-product-card flex flex-col justify-between">
+        <div class="h-1.5 w-full {% if s.status == 'LIVE' %}bg-gradient-to-r from-rose-500 via-orange-400 to-rose-600{% elif s.status == 'SCHEDULED' %}bg-gradient-to-r from-sky-400 via-teal-400 to-cyan-500{% else %}bg-slate-200{% endif %}"></div>
+        <div class="p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full
                     {% if s.status == 'LIVE' %}bg-rose-600 text-white
-                    {% elif s.status == 'SCHEDULED' %}bg-amber-100 text-amber-800
-                    {% else %}bg-slate-100 text-slate-600{% endif %}">
-                    {% if s.status == 'LIVE' %}● ĐANG PHÁT LIVE{% elif s.status == 'SCHEDULED' %}SẮP PHÁT SÓNG{% else %}ĐÃ KẾT THÚC{% endif %}
+                    {% elif s.status == 'SCHEDULED' %}bg-amber-500/12 text-amber-800 border border-amber-500/20
+                    {% else %}bg-slate-900/6 text-slate-600{% endif %}">
+                    {% if s.status == 'LIVE' %}<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> ĐANG PHÁT LIVE{% elif s.status == 'SCHEDULED' %}SẮP PHÁT SÓNG{% else %}ĐÃ KẾT THÚC{% endif %}
                 </span>
                 {% if s.status == 'LIVE' %}
-                <span class="text-xs text-rose-600 font-semibold"><span data-session-ccv="{{ s.id }}">{{ s.current_ccv }}</span> đang xem</span>
+                <span class="text-xs text-rose-600 font-semibold tabular-nums">
+                    <span data-session-ccv="{{ s.id }}">{{ s.current_ccv }}</span> đang xem
+                </span>
                 {% endif %}
             </div>
-            <h2 class="font-bold text-lg text-slate-900">{{ s.title }}</h2>
-            <p class="text-sm text-slate-600 line-clamp-2">{{ s.description or '' }}</p>
-            <p class="text-xs text-slate-500">Lịch phát: {{ s.scheduled_at.strftime('%d/%m/%Y %H:%M') }} UTC</p>
+
+            <div>
+                <h2 class="font-semibold text-lg text-slate-900 leading-snug">{{ s.title }}</h2>
+                <p class="text-sm text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">{{ s.description or '' }}</p>
+            </div>
+
+            <p class="text-xs text-slate-400 tabular-nums">Lịch phát: {{ s.scheduled_at.strftime('%d/%m/%Y %H:%M') }} UTC</p>
 
             {% if s.status in ('SCHEDULED', 'LIVE') %}
-            <form class="reminder-form pt-2 space-y-2" data-session-id="{{ s.id }}">
+            <form class="reminder-form pt-2 space-y-2 border-t border-slate-900/6" data-session-id="{{ s.id }}">
                 <div class="flex gap-1.5">
                     <input
                         type="email"
                         required
                         value="{{ current_user.email if current_user else '' }}"
                         placeholder="Email nhận thông báo..."
-                        class="reminder-email flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="reminder-email kg-input flex-1 min-w-0 px-3 py-1.5 text-xs"
                     >
-                    <button type="submit" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                    <button type="submit" class="kg-btn-glass shrink-0 text-xs px-3.5 py-1.5 text-slate-800">
                         Nhắc lịch
                     </button>
                 </div>
@@ -45,12 +58,13 @@
             </form>
             {% endif %}
         </div>
-        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-            <a href="/live/{{ s.slug }}" class="flex-1 text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 rounded-lg">
+
+        <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-900/6 flex items-center justify-between gap-2">
+            <a href="/live/{{ s.slug }}" class="kg-btn-primary flex-1 py-2 text-xs">
                 {% if s.status == 'LIVE' %}Vào xem Live ngay{% else %}Xem chi tiết phiên{% endif %}
             </a>
             {% if current_user and current_user.role in ('HOST', 'ADMIN') %}
-            <a href="/host/live/{{ s.id }}" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg text-slate-700 hover:bg-white">
+            <a href="/host/live/{{ s.id }}" class="kg-btn-glass px-3.5 py-2 text-xs">
                 Host Panel
             </a>
             {% endif %}

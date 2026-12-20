@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#fff1f2"/><circle cx="155" cy="130" r="36" fill="#1e293b"/><rect x="145" y="155" width="20" height="65" rx="10" fill="#334155"/><circle cx="245" cy="130" r="36" fill="#1e293b"/><rect x="235" y="155" width="20" height="65" rx="10" fill="#334155"/><text x="200" y="268" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#9f1239">EARPHONE ANC</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <defs>
+    <linearGradient id="ep-bg" x1="0" y1="0" x2="400" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffe4e6"/>
+      <stop offset="55%" stop-color="#ffedd5"/>
+      <stop offset="100%" stop-color="#fce7f3"/>
+    </linearGradient>
+    <linearGradient id="ep-pod" x1="130" y1="68" x2="270" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#ep-bg)"/>
+  <circle cx="200" cy="142" r="92" fill="#fb7185" fill-opacity="0.16"/>
+  <ellipse cx="200" cy="248" rx="78" ry="10" fill="#9f1239" fill-opacity="0.13"/>
+  <rect x="138" y="138" width="22" height="84" rx="11" fill="url(#ep-pod)" stroke="#fecdd3" stroke-width="1.5"/>
+  <circle cx="149" cy="116" r="30" fill="url(#ep-pod)" stroke="#fecdd3" stroke-width="1.5"/>
+  <ellipse cx="131" cy="116" rx="11" ry="15" fill="#1e293b"/>
+  <rect x="145" y="106" width="7" height="16" rx="3.5" fill="#fb7185"/>
+  <rect x="240" y="138" width="22" height="84" rx="11" fill="url(#ep-pod)" stroke="#fecdd3" stroke-width="1.5"/>
+  <circle cx="251" cy="116" r="30" fill="url(#ep-pod)" stroke="#fecdd3" stroke-width="1.5"/>
+  <ellipse cx="269" cy="116" rx="11" ry="15" fill="#1e293b"/>
+  <rect x="248" y="106" width="7" height="16" rx="3.5" fill="#fb7185"/>
+  <path d="M186 116C186 108 192 102 200 102C208 102 214 108 214 116" stroke="#e11d48" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+  <path d="M177 116C177 103 187 93 200 93C213 93 223 103 223 116" stroke="#f97316" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
