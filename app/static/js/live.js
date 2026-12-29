@@ -15,13 +15,20 @@
     const voucherDescEl = document.getElementById("flash-voucher-desc");
     const voucherTimerEl = document.getElementById("flash-voucher-timer");
     const orderModal = document.getElementById("order-draft-modal");
+    const modalTitleEl = document.getElementById("modal-order-title");
     const modalCodeEl = document.getElementById("modal-order-code");
     const modalAmountEl = document.getElementById("modal-order-amount");
     const modalQrImg = document.getElementById("modal-order-qr");
+    const modalVietqrRefRow = document.getElementById("modal-vietqr-ref-row");
+    const modalVietqrRefEl = document.getElementById("modal-vietqr-ref");
+    const modalPaymentStatusEl = document.getElementById("modal-payment-status");
+    const modalConfirmBtn = document.getElementById("btn-modal-vietqr-confirm");
+    const modalInvoicePdfLink = document.getElementById("modal-invoice-pdf-link");
     const modalLinkEl = document.getElementById("modal-order-link");
     const modalCloseBtn = document.getElementById("btn-close-order-modal");
 
     let voucherInterval = null;
+    let currentModalVietqr = null;
 
     function formatVnd(amount) {
         return Number(amount || 0).toLocaleString("vi-VN") + "₫";
@@ -129,14 +136,122 @@
         }
     }
 
+    function setModalPaymentStatus(message, isSuccess = true) {
+        if (!modalPaymentStatusEl) return;
+        if (!message) {
+            modalPaymentStatusEl.classList.add("hidden");
+            modalPaymentStatusEl.textContent = "";
+            return;
+        }
+        modalPaymentStatusEl.classList.remove("hidden");
+        modalPaymentStatusEl.className = isSuccess
+            ? "text-xs px-3.5 py-2.5 rounded-xl border bg-emerald-50 text-emerald-700 border-emerald-200 font-medium"
+            : "text-xs px-3.5 py-2.5 rounded-xl border bg-rose-50 text-rose-700 border-rose-200 font-medium";
+        modalPaymentStatusEl.textContent = message;
+    }
+
+    async function prepareModalVietqr(orderCode) {
+        if (!modalConfirmBtn) return;
+        currentModalVietqr = null;
+        modalConfirmBtn.disabled = true;
+        modalConfirmBtn.textContent = "Đang khởi tạo mã VietQR...";
+        try {
+            const res = await fetch("/api/payments/vietqr/create", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_code: orderCode }),
+            });
+            if (!res.ok) {
+                modalConfirmBtn.textContent = "Thanh toán tại trang chi tiết đơn";
+                return;
+            }
+            const data = await res.json();
+            currentModalVietqr = data;
+            if (modalQrImg && data.qr_url) modalQrImg.src = data.qr_url;
+            if (modalVietqrRefRow && modalVietqrRefEl && data.transaction_ref) {
+                modalVietqrRefEl.textContent = data.transaction_ref;
+                modalVietqrRefRow.classList.remove("hidden");
+            }
+            modalConfirmBtn.disabled = false;
+            modalConfirmBtn.textContent = "Xác nhận thanh toán VietQR ngay (HMAC-SHA256)";
+        } catch (_) {
+            modalConfirmBtn.textContent = "Thanh toán tại trang chi tiết đơn";
+        }
+    }
+
     function openOrderModal(evt) {
         if (!orderModal) return;
+        if (modalTitleEl) modalTitleEl.textContent = "Chốt đơn Livestream Thành công!";
         if (modalCodeEl) modalCodeEl.textContent = evt.order_code;
         if (modalAmountEl) modalAmountEl.textContent = formatVnd(evt.amount);
         if (modalQrImg && evt.vietqr_url) modalQrImg.src = evt.vietqr_url;
-        if (modalLinkEl && evt.checkout_url) modalLinkEl.href = evt.checkout_url;
+        if (modalLinkEl && evt.checkout_url) {
+            modalLinkEl.href = evt.checkout_url;
+            modalLinkEl.textContent = "Áp Flash Voucher / Chi tiết đơn →";
+        }
+        if (modalVietqrRefRow) modalVietqrRefRow.classList.add("hidden");
+        if (modalInvoicePdfLink) {
+            modalInvoicePdfLink.classList.add("hidden");
+            modalInvoicePdfLink.classList.remove("block");
+            modalInvoicePdfLink.href = "#";
+        }
+        if (modalConfirmBtn) {
+            modalConfirmBtn.classList.remove("hidden");
+            modalConfirmBtn.disabled = true;
+        }
+        setModalPaymentStatus("");
         orderModal.classList.remove("hidden");
         orderModal.classList.add("flex");
+        void prepareModalVietqr(evt.order_code);
+    }
+
+    if (modalConfirmBtn) {
+        modalConfirmBtn.addEventListener("click", async () => {
+            if (!currentModalVietqr) return;
+            modalConfirmBtn.disabled = true;
+            modalConfirmBtn.textContent = "Đang xác thực chữ ký HMAC-SHA256...";
+            try {
+                const res = await fetch("/api/payments/vietqr/confirm-sandbox", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        order_code: currentModalVietqr.order_code,
+                        transaction_ref: currentModalVietqr.transaction_ref,
+                        amount: currentModalVietqr.amount,
+                        signature: currentModalVietqr.sandbox_signature,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    setModalPaymentStatus(data.detail || "Xác nhận thanh toán VietQR thất bại.", false);
+                    modalConfirmBtn.disabled = false;
+                    modalConfirmBtn.textContent = "Thử xác nhận VietQR lại";
+                    return;
+                }
+                if (modalTitleEl) modalTitleEl.textContent = "Thanh toán VietQR Thành công!";
+                setModalPaymentStatus(
+                    `Đơn ${data.order_code} đã xác thực chữ ký HMAC-SHA256 và chuyển trạng thái CONFIRMED.`,
+                    true
+                );
+                modalConfirmBtn.classList.add("hidden");
+                if (modalInvoicePdfLink) {
+                    modalInvoicePdfLink.href = `/api/orders/${encodeURIComponent(data.order_code)}/invoice.pdf`;
+                    modalInvoicePdfLink.classList.remove("hidden");
+                    modalInvoicePdfLink.classList.add("block");
+                }
+                if (modalLinkEl) {
+                    modalLinkEl.textContent = "Xem chi tiết & Xác thực hóa đơn →";
+                }
+                if (window.techliveTrack) {
+                    window.techliveTrack("purchase", String(data.order_code));
+                }
+                showAlert(`Đã thanh toán VietQR thành công cho đơn ${data.order_code}!`, false);
+            } catch (_) {
+                setModalPaymentStatus("Lỗi kết nối khi xác nhận VietQR.", false);
+                modalConfirmBtn.disabled = false;
+                modalConfirmBtn.textContent = "Xác nhận thanh toán VietQR ngay (HMAC-SHA256)";
+            }
+        });
     }
 
     if (modalCloseBtn && orderModal) {

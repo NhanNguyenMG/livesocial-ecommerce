@@ -106,7 +106,13 @@ def get_order_overview_aggregates(
         func.coalesce(
             func.sum(
                 case(
-                    (and_(Order.order_source == "LIVE", Order.status != "CANCELLED"), 1),
+                    (
+                        and_(
+                            Order.order_source == "LIVE",
+                            Order.status.in_(CONFIRMED_ORDER_STATUSES),
+                        ),
+                        1,
+                    ),
                     else_=0,
                 )
             ),
@@ -260,7 +266,7 @@ def get_conversion_summary_and_trends(
     summary_stmt = select(
         func.count(Order.id).label("total_count"),
         func.coalesce(
-            func.sum(case((Order.status != "CANCELLED", 1), else_=0)), 0
+            func.sum(case((Order.status.in_(CONFIRMED_ORDER_STATUSES), 1), else_=0)), 0
         ).label("success_count"),
         func.coalesce(
             func.sum(case((Order.status == "CANCELLED", 1), else_=0)), 0
@@ -300,7 +306,8 @@ def get_conversion_summary_and_trends(
         select(
             month_expr.label("month"),
             func.coalesce(
-                func.sum(case((Order.status != "CANCELLED", 1), else_=0)), 0
+                func.sum(case((Order.status.in_(CONFIRMED_ORDER_STATUSES), 1), else_=0)),
+                0,
             ).label("success_count"),
             func.coalesce(
                 func.sum(case((Order.status == "CANCELLED", 1), else_=0)), 0

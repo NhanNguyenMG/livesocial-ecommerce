@@ -407,3 +407,61 @@ def test_active_flash_voucher_returns_newest_triggered_voucher_first(
     detail = client.get(f"/api/live/{session.id}")
     assert detail.status_code == 200
     assert detail.json()["active_flash_voucher"]["code"] == newest_code
+
+
+def test_live_room_renders_video_player_and_supports_instant_vietqr_payment(
+    client: TestClient, db_session: Session
+) -> None:
+    fx = _seed_live_room(db_session, status_val="LIVE")
+    session: LiveSession = fx["session"]  # type: ignore[assignment]
+    customer: User = fx["customer"]  # type: ignore[assignment]
+
+    # Legacy .mp4 placeholder URL maps cleanly to local WebM demo video asset
+    room_res = client.get(f"/live/{session.slug}")
+    assert room_res.status_code == 200
+    assert 'id="live-stream-video"' in room_res.text
+    assert "/static/video/demo-live.webm" in room_res.text
+    assert 'id="btn-modal-vietqr-confirm"' in room_res.text
+
+    video_res = client.get("/static/video/demo-live.webm")
+    assert video_res.status_code == 200
+    assert len(video_res.content) > 10_000
+
+    # YouTube URLs render an embedded iframe player
+    session.video_url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    db_session.commit()
+    yt_res = client.get(f"/live/{session.slug}")
+    assert yt_res.status_code == 200
+    assert 'id="live-stream-iframe"' in yt_res.text
+    assert "https://www.youtube.com/embed/dQw4w9WgXcQ" in yt_res.text
+
+    # Customer places a #MUA draft order and completes VietQR HMAC payment right from the live modal flow
+    token = create_access_token(customer.id, customer.role)
+    client.cookies.set("access_token", token)
+    with client.websocket_connect(f"/ws/live/{session.id}") as ws:
+        assert ws.receive_json()["type"] == "ccv_update"
+        ws.send_json({"type": "chat_comment", "content": "#MUA DT01 1"})
+        received: dict[str, dict] = {}
+        for _ in range(4):
+            msg = ws.receive_json()
+            received[msg["type"]] = msg
+        order_code = received["order_draft_created"]["order_code"]
+
+    qr_res = client.post("/api/payments/vietqr/create", json={"order_code": order_code})
+    assert qr_res.status_code == 200
+    qr_data = qr_res.json()
+
+    confirm_res = client.post(
+        "/api/payments/vietqr/confirm-sandbox",
+        json={
+            "order_code": order_code,
+            "transaction_ref": qr_data["transaction_ref"],
+            "amount": qr_data["amount"],
+            "signature": qr_data["sandbox_signature"],
+        },
+    )
+    assert confirm_res.status_code == 200
+    confirm_data = confirm_res.json()
+    assert confirm_data["order_status"] == "CONFIRMED"
+    assert confirm_data["payment_status"] == "SUCCESS"
+    assert confirm_data["invoice_hash"]

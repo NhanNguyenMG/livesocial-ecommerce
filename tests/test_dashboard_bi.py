@@ -395,6 +395,7 @@ def _seed_bi_dataset(db: Session) -> dict[str, object]:
     return {
         "admin": admin,
         "host": host,
+        "cust1": cust1,
         "ended_session": ended_session,
         "scheduled_session": scheduled_session,
         "today": today,
@@ -594,16 +595,51 @@ def test_dashboard_live_conversion_reasons_and_monthly_trend(
     assert prev_m in months and curr_m in months
 
     # Explicit WEB order_source switches conversion summary to WEB orders
+    # ORD-BI-005 is DELIVERED and ORD-BI-006 is PENDING (must NOT be counted as success)
     web_res = client.get("/api/dashboard/live-conversion?order_source=WEB")
     assert web_res.status_code == 200
     assert web_res.json()["summary"] == {
-        "success_count": 2,
+        "success_count": 1,
         "cancelled_count": 0,
         "pending_count": 1,
         "total_count": 2,
-        "success_rate": 100.0,
+        "success_rate": 50.0,
         "cancel_rate": 0.0,
     }
+
+    # Add a PENDING LIVE draft order and verify it increments pending_count without inflating success_count
+    pending_live_order = Order(
+        order_code="ORD-BI-LIVE-PEND",
+        user_id=seeded["cust1"].id,  # type: ignore[union-attr]
+        receiver_name="Nguyễn Văn A",
+        receiver_phone="0901234567",
+        shipping_address_text="123 Lê Lợi, TP.HCM",
+        shipping_province="TP. Hồ Chí Minh",
+        order_source="LIVE",
+        utm_source="tiktok",
+        status="PENDING",
+        subtotal_amount=Decimal("5000000"),
+        discount_amount=Decimal("0"),
+        shipping_fee=Decimal("0"),
+        total_amount=Decimal("5000000"),
+        created_at=seeded["today"],  # type: ignore[arg-type]
+    )
+    db_session.add(pending_live_order)
+    db_session.commit()
+
+    live_with_pending = client.get("/api/dashboard/live-conversion")
+    assert live_with_pending.status_code == 200
+    assert live_with_pending.json()["summary"] == {
+        "success_count": 2,
+        "cancelled_count": 2,
+        "pending_count": 1,
+        "total_count": 5,
+        "success_rate": 40.0,
+        "cancel_rate": 40.0,
+    }
+    overview_with_pending = client.get("/api/dashboard/overview")
+    assert overview_with_pending.status_code == 200
+    assert overview_with_pending.json()["live_success_rate"] == 40.0
 
 
 def test_dashboard_traffic_geo_cross_filtering(
