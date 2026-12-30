@@ -128,3 +128,32 @@ def test_lower_layers_never_import_upward_and_zero_circular_imports() -> None:
     ]
     assert violations == [], "Upward layer import violations:\n" + "\n".join(violations)
     assert cycles == [], f"Circular imports detected: {cycles}"
+
+
+def test_core_modules_never_run_raw_sql_queries() -> None:
+    violations: list[str] = []
+    for file_path in _iter_layer_files("core"):
+        if file_path.name == "database.py":
+            continue
+        tree = ast.parse(file_path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module == "sqlalchemy":
+                bad = [
+                    a.name
+                    for a in node.names
+                    if a.name in FORBIDDEN_SERVICE_SQL_SYMBOLS
+                ]
+                if bad:
+                    violations.append(
+                        f"{file_path.name}:{node.lineno} imports sqlalchemy {bad}"
+                    )
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if (
+                    isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in {"db", "session"}
+                    and node.func.attr in FORBIDDEN_ROUTER_DB_CALLS
+                ):
+                    violations.append(
+                        f"{file_path.name}:{node.lineno} calls {node.func.value.id}.{node.func.attr}()"
+                    )
+    assert violations == [], "Core raw-DB violations:\n" + "\n".join(violations)

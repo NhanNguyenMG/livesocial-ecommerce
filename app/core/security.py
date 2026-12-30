@@ -7,12 +7,12 @@ from typing import Any
 import bcrypt
 from fastapi import Depends, HTTPException, Request, status
 import jwt
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import User
+from app.repositories import user_repo
 
 
 def hash_password(plain_password: str) -> str:
@@ -64,7 +64,7 @@ def get_optional_user(
         user_id = int(payload["sub"])
     except (TypeError, ValueError):
         return None
-    user = db.scalar(select(User).where(User.id == user_id))
+    user = user_repo.get_user_by_id(db, user_id)
     if not user or user.status != "ACTIVE":
         return None
     return user

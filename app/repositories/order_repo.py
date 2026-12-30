@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Cart, CartItem, Coupon, Order, Product
@@ -106,3 +106,20 @@ def list_expired_live_orders_for_update(
         .with_for_update(skip_locked=True)
     )
     return list(db.scalars(stmt).all())
+
+
+def count_recent_cancelled_live_orders(
+    db: Session, *, user_id: int, since: datetime
+) -> int:
+    """Count LIVE orders cancelled by a user on or after the given UTC timestamp."""
+    return int(
+        db.scalar(
+            select(func.count(Order.id)).where(
+                Order.user_id == user_id,
+                Order.order_source == "LIVE",
+                Order.status == "CANCELLED",
+                Order.updated_at >= since,
+            )
+        )
+        or 0
+    )

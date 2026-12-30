@@ -4,11 +4,10 @@ from datetime import datetime, timedelta, timezone
 import hmac
 import secrets
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.websocket_manager import SlidingWindowRateLimiter
-from app.models import Order, SecurityAuditLog
+from app.repositories import order_repo, user_repo
 
 api_rate_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60)
 
@@ -36,27 +35,17 @@ def check_and_log_suspicious_cancel(
 ) -> bool:
     """Detect >threshold cancelled LIVE orders within 24h and persist a HIGH audit log."""
     cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-    cancelled_count = int(
-        db.scalar(
-            select(func.count(Order.id)).where(
-                Order.user_id == user_id,
-                Order.order_source == "LIVE",
-                Order.status == "CANCELLED",
-                Order.updated_at >= cutoff,
-            )
-        )
-        or 0
+    cancelled_count = order_repo.count_recent_cancelled_live_orders(
+        db, user_id=user_id, since=cutoff
     )
     if cancelled_count > threshold:
-        db.add(
-            SecurityAuditLog(
-                user_id=user_id,
-                ip_address=client_ip,
-                event_category="SUSPICIOUS_CANCEL",
-                severity="HIGH",
-                details={"cancelled_live_orders_24h": cancelled_count},
-            )
+        user_repo.log_security_event(
+            db,
+            user_id=user_id,
+            ip_address=client_ip,
+            event_category="SUSPICIOUS_CANCEL",
+            severity="HIGH",
+            details={"cancelled_live_orders_24h": cancelled_count},
         )
-        db.commit()
         return True
     return False
