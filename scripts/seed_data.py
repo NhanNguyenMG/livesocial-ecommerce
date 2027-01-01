@@ -78,6 +78,88 @@ CATEGORY_IMAGES = {
     "CABLE": "/static/images/cable.svg",
 }
 
+PRODUCT_SKU_IMAGES = {
+    # Smartphones (22)
+    "SKU-DT-001": "/static/images/products/iphone-16-pro-max-desert.webp",
+    "SKU-DT-002": "/static/images/products/iphone-16-pro-max-desert.webp",
+    "SKU-DT-003": "/static/images/products/iphone-16-ultramarine.webp",
+    "SKU-DT-004": "/static/images/products/iphone-16-ultramarine.webp",
+    "SKU-DT-005": "/static/images/products/iphone-15-pro-blue.webp",
+    "SKU-DT-006": "/static/images/products/iphone-15-pink.webp",
+    "SKU-DT-007": "/static/images/products/galaxy-s25-ultra-silver.webp",
+    "SKU-DT-008": "/static/images/products/galaxy-s25-plus-navy.webp",
+    "SKU-DT-009": "/static/images/products/galaxy-s25-ultra-silver.webp",
+    "SKU-DT-010": "/static/images/products/galaxy-z-fold6-gray.webp",
+    "SKU-DT-011": "/static/images/products/galaxy-z-flip6-mint.webp",
+    "SKU-DT-012": "/static/images/products/galaxy-s25-plus-navy.webp",
+    "SKU-DT-013": "/static/images/products/galaxy-s25-plus-navy.webp",
+    "SKU-DT-014": "/static/images/products/xiaomi-14-ultra-black.webp",
+    "SKU-DT-015": "/static/images/products/xiaomi-14-ultra-black.webp",
+    "SKU-DT-016": "/static/images/products/xiaomi-14-ultra-black.webp",
+    "SKU-DT-017": "/static/images/products/xiaomi-14-ultra-black.webp",
+    "SKU-DT-018": "/static/images/products/galaxy-s25-plus-navy.webp",
+    "SKU-DT-019": "/static/images/products/oppo-find-x8-white.webp",
+    "SKU-DT-020": "/static/images/products/oppo-find-x8-white.webp",
+    "SKU-DT-021": "/static/images/products/oppo-find-x8-white.webp",
+    "SKU-DT-022": "/static/images/products/oppo-find-x8-white.webp",
+    # Tablets (10)
+    "SKU-TB-001": "/static/images/products/ipad-pro-m4-black.webp",
+    "SKU-TB-002": "/static/images/products/ipad-air-blue.webp",
+    "SKU-TB-003": "/static/images/products/ipad-air-blue.webp",
+    "SKU-TB-004": "/static/images/products/ipad-pro-m4-black.webp",
+    "SKU-TB-005": "/static/images/products/galaxy-tab-s10-ultra.webp",
+    "SKU-TB-006": "/static/images/products/galaxy-tab-s10-ultra.webp",
+    "SKU-TB-007": "/static/images/products/galaxy-tab-s10-ultra.webp",
+    "SKU-TB-008": "/static/images/products/xiaomi-pad-gray.webp",
+    "SKU-TB-009": "/static/images/products/redmi-pad-pro.webp",
+    "SKU-TB-010": "/static/images/products/xiaomi-pad-gray.webp",
+    # Earphones (12)
+    "SKU-TN-001": "/static/images/products/airpods-pro-2-white.webp",
+    "SKU-TN-002": "/static/images/products/airpods-4-white.webp",
+    "SKU-TN-003": "/static/images/products/airpods-4-white.webp",
+    "SKU-TN-004": "/static/images/products/galaxy-buds3-pro-silver.webp",
+    "SKU-TN-005": "/static/images/products/galaxy-buds3-pro-silver.webp",
+    "SKU-TN-006": "/static/images/products/earbuds-anc-black.webp",
+    "SKU-TN-007": "/static/images/products/airpods-4-white.webp",
+    "SKU-TN-008": "/static/images/products/earbuds-anc-black.webp",
+    "SKU-TN-009": "/static/images/products/airpods-pro-2-white.webp",
+    "SKU-TN-010": "/static/images/products/earbuds-anc-black.webp",
+    "SKU-TN-011": "/static/images/products/earbuds-anc-black.webp",
+    "SKU-TN-012": "/static/images/products/earbuds-anc-black.webp",
+    # Chargers (11)
+    "SKU-SC-001": "/static/images/products/charger-apple-white.webp",
+    "SKU-SC-002": "/static/images/products/charger-apple-white.webp",
+    "SKU-SC-003": "/static/images/products/charger-samsung-black.webp",
+    "SKU-SC-004": "/static/images/products/charger-samsung-black.webp",
+    "SKU-SC-005": "/static/images/products/charger-gan-100w.webp",
+    "SKU-SC-006": "/static/images/products/charger-gan-65w.webp",
+    "SKU-SC-007": "/static/images/products/charger-gan-65w.webp",
+    "SKU-SC-008": "/static/images/products/charger-apple-white.webp",
+    "SKU-SC-009": "/static/images/products/charger-gan-100w.webp",
+    "SKU-SC-010": "/static/images/products/charger-gan-65w.webp",
+    "SKU-SC-011": "/static/images/products/charger-samsung-black.webp",
+    # Cables (10)
+    "SKU-CP-001": "/static/images/products/cable-apple-white-braided.webp",
+    "SKU-CP-002": "/static/images/products/cable-apple-white-braided.webp",
+    "SKU-CP-003": "/static/images/products/cable-apple-white-braided.webp",
+    "SKU-CP-004": "/static/images/products/cable-anker-black-braided.webp",
+    "SKU-CP-005": "/static/images/products/cable-silicone-pastel.webp",
+    "SKU-CP-006": "/static/images/products/cable-anker-black-braided.webp",
+    "SKU-CP-007": "/static/images/products/cable-baseus-gold-braided.webp",
+    "SKU-CP-008": "/static/images/products/cable-baseus-gold-braided.webp",
+    "SKU-CP-009": "/static/images/products/cable-silicone-pastel.webp",
+    "SKU-CP-010": "/static/images/products/cable-anker-black-braided.webp",
+}
+
+LIVE_SESSION_THUMBNAILS = [
+    "/static/images/products/iphone-16-pro-max-desert.webp",
+    "/static/images/products/galaxy-s25-ultra-silver.webp",
+    "/static/images/products/galaxy-z-fold6-gray.webp",
+    "/static/images/products/ipad-pro-m4-black.webp",
+    "/static/images/products/xiaomi-14-ultra-black.webp",
+    "/static/images/products/airpods-pro-2-white.webp",
+]
+
 
 def _slugify(name: str) -> str:
     cleaned = "".join(ch.lower() if ch.isalnum() else "-" for ch in name)
@@ -479,7 +561,7 @@ def seed_database(*, reset: bool = False) -> dict[str, int]:
         images = [
             ProductImage(
                 product_id=p.id,
-                image_url=CATEGORY_IMAGES[p.category],
+                image_url=PRODUCT_SKU_IMAGES.get(p.sku, CATEGORY_IMAGES[p.category]),
                 is_primary=True,
                 sort_order=0,
             )
@@ -522,7 +604,7 @@ def seed_database(*, reset: bool = False) -> dict[str, int]:
                     slug=f"techlive-mega-deal-{s_idx:02d}",
                     description="Phiên phát sóng giới thiệu điện thoại và phụ kiện giảm sâu độc quyền.",
                     video_url="/static/video/demo-live.webm",
-                    thumbnail_url="/static/images/smartphone.svg",
+                    thumbnail_url=LIVE_SESSION_THUMBNAILS[(s_idx - 1) % len(LIVE_SESSION_THUMBNAILS)],
                     status="ENDED",
                     scheduled_at=start_dt - timedelta(minutes=10),
                     started_at=start_dt,
@@ -537,7 +619,7 @@ def seed_database(*, reset: bool = False) -> dict[str, int]:
             slug="sieu-sale-cong-nghe-thang-12",
             description="Phiên Livestream sẵn sàng trình diễn chốt đơn tự động, Flash Voucher và Referral.",
             video_url="/static/video/demo-live.webm",
-            thumbnail_url="/static/images/smartphone.svg",
+            thumbnail_url="/static/images/products/iphone-16-pro-max-desert.webp",
             status="SCHEDULED",
             scheduled_at=now + timedelta(hours=1),
             pinned_product_id=products[0].id,

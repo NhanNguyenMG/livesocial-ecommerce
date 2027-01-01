@@ -45,7 +45,7 @@ def home_page(
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    featured = product_service.list_products(db, page=1, page_size=8)
+    featured = product_service.list_products(db, sort="price_desc", page=1, page_size=8)
     upcoming = live_service.get_upcoming_session(db)
     return templates.TemplateResponse(
         request=request,
