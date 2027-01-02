@@ -25,6 +25,8 @@ Thumbs.db
 
 # Local planning docs (kept locally, not pushed to GitHub)
 docs/
+AGENTS.md
+CODING_RULES.md
 
 # Generated runtime files
 logs/

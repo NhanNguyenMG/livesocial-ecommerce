@@ -4,9 +4,8 @@
 ## 1. Tổng quan
 - **Mô hình:** B2C Social Commerce (Bán lẻ điện thoại, máy tính bảng & phụ kiện tích hợp Livestream chốt đơn tự động qua bình luận `#MUA <mã> <SL>`).
 - **Công nghệ chính:** FastAPI + WebSocket, Jinja2 + Tailwind CSS + Vanilla JS, PostgreSQL 17, SQLAlchemy 2.0, Alembic, Apache ECharts 5, VNPay Sandbox / VietQR, Leaflet + OSRM, ReportLab PDF + QR.
-- **Tài liệu thiết kế & Quy trình:**
+- **Tài liệu thiết kế:**
   - Bản đặc tả kỹ thuật đầy đủ: [`SPEC.md`](./SPEC.md)
-  - Quy trình phát triển 7 bước (`superpowers`): [`AGENTS.md`](./AGENTS.md)
 
 ## 2. Cấu trúc thư mục (Layered Architecture)
 ```text
