@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}{{ product.meta_title or product.name }} — TechLive Store{% endblock %}
+{% block meta_description %}{{ product.meta_description or product.description or product.name }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block head_extra %}
+{% if product_schema is defined %}
+<script type="application/ld+json">{{ product_schema | tojson }}</script>
+{% endif %}
+{% if breadcrumb_schema is defined %}
+<script type="application/ld+json">{{ breadcrumb_schema | tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% set cat_labels = {
+    'SMARTPHONE': 'Điện thoại',
+    'TABLET': 'Máy tính bảng',
+    'EARPHONE': 'Tai nghe',
+    'CHARGER': 'Củ sạc nhanh',
+    'CABLE': 'Cáp sạc'
+} %}
+{% set spec_labels = {
+    'chipset': 'Vi xử lý',
+    'ram_gb': 'RAM (GB)',
+    'storage_gb': 'Bộ nhớ trong (GB)',
+    'screen_size': 'Màn hình',
+    'battery_mah': 'Dung lượng pin (mAh)',
+    'supports_5g': 'Hỗ trợ 5G',
+    'has_anc': 'Chống ồn chủ động (ANC)',
+    'is_fast_charge': 'Hỗ trợ sạc nhanh',
+    'material': 'Chất liệu',
+    'length_meters': 'Chiều dài (m)',
+    'connection_type': 'Chuẩn kết nối',
+    'wattage': 'Công suất (W)',
+    'ports': 'Cổng kết nối',
+    'bluetooth_version': 'Chuẩn Bluetooth',
+    'water_resistance': 'Kháng nước / bụi'
+} %}
+<div data-track-product-id="{{ product.id }}" class="space-y-8">
+    <nav class="text-xs text-slate-500 flex items-center gap-2">
+        <a href="/" class="hover:text-slate-900 transition">Trang chủ</a>
+        <span class="text-slate-300">/</span>
+        <a href="/san-pham?category={{ product.category }}" class="hover:text-slate-900 transition">{{ cat_labels.get(product.category, product.category) }}</a>
+        <span class="text-slate-300">/</span>
+        <span class="text-slate-800 font-medium truncate">{{ product.name }}</span>
+    </nav>
+
+    <div class="kg-surface p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10">
+        <div class="bg-slate-50/90 rounded-2xl border border-slate-900/6 aspect-square overflow-hidden flex items-center justify-center relative">
+            {% if product.primary_image_url %}
+            <img src="{{ product.primary_image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover">
+            {% else %}
+            <span class="text-slate-400 text-sm">Chưa có hình ảnh</span>
+            {% endif %}
+            <span class="lg-badge-lens absolute top-4 left-4 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                <span>Mã Live: {{ product.live_code }}</span>
+            </span>
+        </div>
+
+        <div class="flex flex-col justify-center gap-6">
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-900/5 text-slate-700 text-xs font-medium">{{ product.brand.name }}</span>
+                    <span class="text-xs text-slate-400 font-mono">SKU: {{ product.sku }}</span>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{{ product.name }}</h1>
+                    <p class="text-sm text-amber-600 font-medium mt-2 tabular-nums">
+                        ★ {{ product.average_rating }} <span class="text-slate-400 font-normal">({{ product.review_count }} đánh giá)</span>
+                    </p>
+                </div>
+                <p class="text-3xl sm:text-4xl font-bold text-sky-700 tabular-nums tracking-tight">{{ product.price | vnd }}</p>
+                <p class="text-sm text-slate-600 leading-relaxed">{{ product.description or '' }}</p>
+
+                <div class="liquidGlass-wrapper rounded-2xl">
+                    <div class="liquidGlass-effect"></div>
+                    <div class="liquidGlass-tint"></div>
+                    <div class="liquidGlass-shine"></div>
+                    <div class="liquidGlass-content p-4 text-sm space-y-1">
+                        <p class="font-semibold text-slate-900">
+                            Chính sách bảo hành: {{ product.warranty_policy.name }}{% if 'tháng' not in (product.warranty_policy.name | lower) %} ({{ product.warranty_policy.duration_months }} tháng){% endif %}
+                        </p>
+                        <p class="text-slate-600 text-xs leading-relaxed">{{ product.warranty_policy.coverage }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 pt-4 border-t border-slate-900/8">
+                <div class="flex items-center gap-3">
+                    <label for="qty-input" class="text-sm font-medium text-slate-700">Số lượng:</label>
+                    <input id="qty-input" type="number" value="1" min="1" max="{{ product.stock_quantity }}" class="kg-input w-20 px-3 py-1.5 text-sm text-center tabular-nums">
+                    <span class="text-xs font-medium px-2.5 py-1 rounded-full tabular-nums {% if product.stock_quantity > 0 %}bg-emerald-500/10 text-emerald-700{% else %}bg-rose-500/10 text-rose-700{% endif %}">
+                        Tồn kho: {{ product.stock_quantity }}
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button
+                        id="btn-add-cart"
+                        type="button"
+                        data-product-id="{{ product.id }}"
+                        {% if product.stock_quantity <= 0 %}disabled{% endif %}
+                        class="kg-btn-primary flex-1 py-3 px-6 text-sm"
+                    >
+                        Thêm vào giỏ hàng
+                    </button>
+                    <a href="/gio-hang" class="kg-btn-glass px-6 py-3 text-sm">
+                        Xem giỏ hàng
+                    </a>
+                </div>
+                <p id="cart-feedback" class="text-sm hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="kg-surface-solid p-6">
+            <h2 class="text-base font-semibold text-slate-900 pb-3 mb-3 border-b border-slate-900/8">Thông số kỹ thuật</h2>
+            <table class="w-full text-sm">
+                <tbody class="divide-y divide-slate-900/6">
+                    {% for k, v in product.specifications.items() %}
+                    <tr>
+                        <td class="py-2.5 text-slate-500 font-medium">{{ spec_labels.get(k, (k | replace('_', ' ') | capitalize)) }}</td>
+                        <td class="py-2.5 text-slate-900 font-medium text-right">{% if v is sameas true %}Có{% elif v is sameas false %}Không{% else %}{{ v }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="kg-surface-solid p-6">
+            <h2 class="text-base font-semibold text-slate-900 pb-3 mb-4 border-b border-slate-900/8">
+                Đánh giá khách hàng <span class="text-slate-400 font-normal">({{ product.review_count }})</span>
+            </h2>
+            {% if current_user %}
+            <form id="review-form" class="mb-6 p-4 bg-slate-50/80 rounded-2xl border border-slate-900/6 space-y-3">
+                <div class="flex items-center gap-3 text-sm">
+                    <label for="review-rating" class="font-medium text-slate-700">Đánh giá:</label>
+                    <select id="review-rating" class="kg-input px-3 py-1.5 text-sm">
+                        <option value="5">5 sao — Tuyệt vời</option>
+                        <option value="4">4 sao — Tốt</option>
+                        <option value="3">3 sao — Khá</option>
+                        <option value="2">2 sao — Trung bình</option>
+                        <option value="1">1 sao — Chưa hài lòng</option>
+                    </select>
+                </div>
+                <textarea id="review-content" rows="2" required placeholder="Chia sẻ trải nghiệm thực tế của bạn..." class="kg-input w-full p-3 text-sm"></textarea>
+                <button type="submit" class="kg-btn-primary text-xs px-5 py-2">Gửi đánh giá</button>
+                <p id="review-feedback" class="text-xs hidden"></p>
+            </form>
+            {% else %}
+            <p class="text-sm text-slate-500 mb-5"><a href="/dang-nhap" class="text-sky-700 font-medium hover:underline">Đăng nhập</a> để viết đánh giá sản phẩm.</p>
+            {% endif %}
+
+            <div class="divide-y divide-slate-900/6">
+                {% for r in product.reviews %}
+                <div class="py-3.5 first:pt-0">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-900">{{ r.reviewer_name }}</span>
+                        <span class="text-amber-600 font-semibold tabular-nums">★ {{ r.rating }}/5</span>
+                    </div>
+                    <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">{{ r.content }}</p>
+                </div>
+                {% else %}
+                <p class="text-sm text-slate-500">Chưa có đánh giá nào.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const addBtn = document.getElementById("btn-add-cart");
+const feedback = document.getElementById("cart-feedback");
+if (addBtn) {
+    addBtn.addEventListener("click", async () => {
+        const productId = Number(addBtn.dataset.productId);
+        const qty = Number(document.getElementById("qty-input").value || 1);
+        const res = await fetch("/api/cart/items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product_id: productId, quantity: qty })
+        });
+        feedback.classList.remove("hidden");
+        if (res.status === 401) {
+            window.location.href = "/dang-nhap";
+            return;
+        }
+        if (res.ok) {
+            feedback.className = "text-sm text-emerald-700 font-medium";
+            feedback.textContent = "Đã thêm sản phẩm vào giỏ hàng.";
+            if (window.techliveTrack) {
+                window.techliveTrack("add_to_cart", String(productId));
+            }
+        } else {
+            const err = await res.json();
+            feedback.className = "text-sm text-rose-600 font-medium";
+            feedback.textContent = err.detail || "Không thể thêm vào giỏ hàng.";
+        }
+    });
+}
+
+const reviewForm = document.getElementById("review-form");
+if (reviewForm) {
+    reviewForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rating = Number(document.getElementById("review-rating").value);
+        const content = document.getElementById("review-content").value;
+        const res = await fetch("/api/products/{{ product.id }}/reviews", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rating, content })
+        });
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            const fb = document.getElementById("review-feedback");
+            fb.classList.remove("hidden");
+            fb.className = "text-xs text-rose-600";
+            fb.textContent = "Không thể gửi đánh giá.";
+        }
+    });
+}
+</script>
+{% endblock %}
